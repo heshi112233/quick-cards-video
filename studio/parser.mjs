@@ -1,0 +1,796 @@
+/**
+ * Quick Cards Studio · 文案 + 标题智能自动生成引擎（双引擎）
+ * 1) generateProjectFromScript：零外部依赖、零 API Key 的本地中文语义解析与排版引擎
+ * 2) generateProjectWithLLM：可选 OpenAI 兼容 / Gemini API 深度精炼（失败自动无感降级本地引擎）
+ */
+
+const THEME_RULES = [
+  {
+    id: 'navy-gold',
+    label: '深海蓝 · 财经烫金',
+    tealLegend: '深蓝 = 核心逻辑/定位',
+    amberLegend: '烫金 ★ = 关键收益/亮点',
+    keywords: ['财经', '金融', '基金', '股票', 'ETF', '债券', '资产', '理财', '商业', '创业', '房产', '买房', '赚钱', '薪资', '年薪', '税', '医保', '养老', '工资', '营收', '利润', '市值', '投资', '搞钱', '副业'],
+  },
+  {
+    id: 'crimson-editorial',
+    label: '朱红报刊 · 热点快讯',
+    tealLegend: '朱红 = 关键风险/要点',
+    amberLegend: '琥珀 ★ = 避坑/重磅提醒',
+    keywords: ['避坑', '红黑榜', '黑榜', '警告', '政策', '新规', '严查', '热点', '必看', '千万别', '踩雷', '骗局', '套路', '紧急', '速报', '曝光', '翻车', '后悔', '别再', '禁用', '淘汰'],
+  },
+  {
+    id: 'slate-tech',
+    label: '冷灰靛蓝 · 科技效率',
+    tealLegend: '靛蓝 = 核心功能/定位',
+    amberLegend: '青蓝 ★ = 效率王牌/亮点',
+    keywords: ['AI', '人工智能', '工具', '软件', 'App', 'APP', '大模型', 'LLM', 'ChatGPT', 'Claude', 'Gemini', '代码', '编程', '科技', '数码', '芯片', '效率', '插件', '开源', '自动化', '工作流', '提示词', 'Agent', '显卡', '电脑', '网站', '神器', '办公'],
+  },
+  {
+    id: 'sage-minimal',
+    label: '鼠尾草绿 · 极简健康',
+    tealLegend: '森绿 = 核心功效/方向',
+    amberLegend: '暖橙 ★ = 实用亮点/注意',
+    keywords: ['健康', '养生', '医疗', '饮食', '睡眠', '减脂', '减肥', '健身', '心理', '书单', '阅读', '书籍', '成长', '习惯', '营养', '维生素', '护眼', '护肤', '抗衰', '焦虑', '情绪', '冥想', '医院', '体检'],
+  },
+  {
+    id: 'warm-amber',
+    label: '暖杏琥珀 · 干货清单',
+    tealLegend: '琥珀 = 核心推荐/特色',
+    amberLegend: '深青 ★ = 性价比/加分项',
+    keywords: ['职场', '面试', '简历', '育儿', '带娃', '好物', '生活', '美食', '旅行', '旅游', '攻略', '消费', '母婴', '装修', '家电', '租房', '省钱', '平替', '技巧', '方法', '必买', '宝藏', '城市'],
+  },
+  {
+    id: 'mint-academic',
+    label: '薄荷青 · 学术教育',
+    tealLegend: '青绿 = 核心优势/方向',
+    amberLegend: '橙金 ★ = 门槛/王牌亮点',
+    keywords: ['高考', '志愿', '大学', '院校', '中外合办', '4+0', '3+1', '2+2', '1+3', '考研', '保研', '留学', '专业', '学校', '985', '211', 'C9', '本科', '特控线', '学费', 'QS', '综评', '校测', '录取', '学科', '教育', '考生'],
+  },
+];
+
+const THEME_BY_ID = Object.fromEntries(THEME_RULES.map(r => [r.id, r]));
+
+const CN_NUM_MAP = {
+  '零': 0, '一': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5,
+  '六': 6, '七': 7, '八': 8, '九': 9, '十': 10,
+};
+
+function parseChineseNum(str) {
+  if (!str) return null;
+  if (/^\d+$/.test(str)) return Number(str);
+  if (str.length === 1 && CN_NUM_MAP[str] != null) return CN_NUM_MAP[str];
+  if (str.startsWith('十')) return 10 + (CN_NUM_MAP[str.slice(1)] ?? 0);
+  if (str.includes('十')) {
+    const [a, b] = str.split('十');
+    return (CN_NUM_MAP[a] ?? 1) * 10 + (CN_NUM_MAP[b] ?? 0);
+  }
+  return null;
+}
+
+export function detectTheme(text) {
+  const lower = String(text || '').toLowerCase();
+  let best = THEME_RULES.find(r => r.id === 'mint-academic');
+  let bestScore = 0;
+
+  for (const rule of THEME_RULES) {
+    let score = 0;
+    for (const kw of rule.keywords) {
+      const k = kw.toLowerCase();
+      const idx = lower.indexOf(k);
+      if (idx >= 0) {
+        // 统计出现次数，上限加权避免单一词刷爆
+        const re = new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+        const matches = lower.match(re);
+        score += Math.min(4, matches ? matches.length : 1) * (kw.length >= 2 ? 2 : 1);
+      }
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      best = rule;
+    }
+  }
+  return bestScore > 0 ? best : THEME_BY_ID['warm-amber'];
+}
+
+function cleanText(s) {
+  return String(s || '')
+    .replace(/\r/g, '')
+    .replace(/\*\*|__|`/g, '')
+    .replace(/[ \t]+/g, ' ')
+    .trim();
+}
+
+function smartTruncate(str, maxLen) {
+  const s = cleanText(str).replace(/[。；，、,.!?！？]+$/g, '');
+  if (s.length <= maxLen) return s;
+  const sub = s.slice(0, maxLen);
+  const cut = Math.max(sub.lastIndexOf('；'), sub.lastIndexOf('。'), sub.lastIndexOf('，'), sub.lastIndexOf('、'), sub.lastIndexOf(' '));
+  if (cut >= Math.floor(maxLen * 0.58)) {
+    return sub.slice(0, cut).replace(/[。；，、,.]+$/g, '');
+  }
+  return sub;
+}
+
+function formatNameForCard(name) {
+  let n = cleanText(name)
+    .replace(/^[第\s]*[\d一二两三四五六七八九十]+[所个款项条家种步类名位位\.、:：\)\]]\s*/u, '')
+    .replace(/^[①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳]\s*/u, '')
+    .replace(/^[【\[(]?\d+[】\])\.、]?\s*/u, '')
+    .replace(/^[-•*]\s+/u, '')
+    .replace(/[，。；：,:;]+$/g, '')
+    .trim();
+
+  if (n.length > 15) {
+    n = n.slice(0, 15);
+  }
+  if (n.includes('\n')) return n;
+
+  // 纯英文单词/品牌名（如 NotebookLM / DeepSeek / Perplexity）不从单词中间强行折断
+  if (/^[A-Za-z0-9.+&_-]+$/.test(n)) return n;
+  if (/^[A-Za-z0-9\s.+&_-]+$/.test(n)) {
+    // 含空格的英文词组仅在长度超过 16 时按空格换行
+    if (n.length > 16 && n.includes(' ')) {
+      const sp = n.indexOf(' ', Math.floor(n.length / 3));
+      if (sp > 0) return `${n.slice(0, sp)}\n${n.slice(sp + 1)}`;
+    }
+    return n;
+  }
+
+  // 中文 8~15 字在自然边界处换行，避免长标题撞右侧胶囊
+  if (n.length >= 8) {
+    const parenIdx = n.indexOf('（');
+    if (parenIdx >= 4) {
+      return `${n.slice(0, parenIdx)}\n${n.slice(parenIdx)}`;
+    }
+    const enParenIdx = n.indexOf('(');
+    if (enParenIdx >= 4) {
+      return `${n.slice(0, enParenIdx).trim()}\n${n.slice(enParenIdx)}`;
+    }
+    const midKeywords = ['大学', '学院', '中心', '国际', '电子', '悉尼', '中英', '莫斯科', '工科', 'AI', '工具', '神器', '清单', '指南'];
+    for (const kw of midKeywords) {
+      const idx = n.indexOf(kw);
+      if (idx >= 2 && idx + kw.length < n.length - 1) {
+        const splitPos = idx + kw.length;
+        if (splitPos >= 4 && splitPos <= 8) {
+          return `${n.slice(0, splitPos)}\n${n.slice(splitPos)}`;
+        }
+      }
+    }
+    const spaceIdx = n.indexOf(' ');
+    if (spaceIdx >= 3 && spaceIdx <= 8 && n.length - spaceIdx >= 3) {
+      return `${n.slice(0, spaceIdx)}\n${n.slice(spaceIdx + 1)}`;
+    }
+    const mid = Math.ceil(n.length / 2);
+    return `${n.slice(0, mid)}\n${n.slice(mid)}`;
+  }
+  return n;
+}
+
+function extractCtaKeyword(script, explicitKw) {
+  const manual = cleanText(explicitKw).replace(/[「」『』“”"【】]/g, '');
+  if (manual) return manual;
+  const m = String(script || '').match(/评论区(?:打|打出|扣|回复|留言|发|输|输入)[「『“"【\s]*([^\s，。！？,.\n「」『』“”"【】]{2,8})/);
+  if (m && m[1]) return m[1];
+  return '资料';
+}
+
+function extractAutoTitle(script) {
+  const lines = String(script || '')
+    .split(/\n+/)
+    .map(l => cleanText(l).replace(/^#+\s*/, ''))
+    .filter(Boolean);
+  if (!lines.length) return '干货清单 全景速查';
+
+  const first = lines[0];
+  // 匹配 “XX所/个/款/种 + 关键词”
+  const numTopic = first.match(/(\d+\s*[所个款项条家种大类步])\s*([^，。！？,.；;\n]{2,14})/);
+  if (numTopic) {
+    return smartTruncate(`${numTopic[1].replace(/\s+/g, '')}${numTopic[2]}`, 16);
+  }
+  // 否则取首句核心片段
+  const firstClause = first.split(/[，。！？!?；;]/)[0];
+  return smartTruncate(firstClause, 16) || '精选干货 全景速查';
+}
+
+function isHeadingLine(line) {
+  const s = cleanText(line);
+  if (!s) return false;
+  if (/^#{1,4}\s+/.test(s)) return true;
+  if (/^第[一二三四五六七八九十\d]+[梯队类部分章节篇]/.test(s) && s.length <= 48 && !/^第[一二三四五六七八九十\d]+[所个款项条家种名位]/.test(s)) return true;
+  if (/^[一二三四五六七八九十]+、/.test(s) && s.length <= 36) return true;
+  if (/^【[^】]{2,20}】$/.test(s)) return true;
+  return false;
+}
+
+function matchItemStart(line) {
+  const s = cleanText(line);
+  if (!s) return null;
+
+  // 例如 "第 1 所，上海纽约大学。..." / "第一所，..." / "第 3 个：Cursor..."
+  let m = s.match(/^第\s*([\d一二两三四五六七八九十]+)\s*[所个款项条家种名位步]\s*[，,：:、.\s]\s*(.+)$/u);
+  if (m) return { idx: parseChineseNum(m[1]), rest: m[2] };
+
+  // 例如 "1. Notion AI：..." / "01、..." / "1) ..." / "【1】..."
+  m = s.match(/^(?:【\s*(\d+)\s*】|(\d{1,2})\s*[\.、\)）:：\-])\s*(.+)$/u);
+  if (m) return { idx: Number(m[1] || m[2]), rest: m[3] };
+
+  // 圆圈数字
+  const circled = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
+  const cIdx = circled.indexOf(s[0]);
+  if (cIdx >= 0) return { idx: cIdx + 1, rest: s.slice(1).trim() };
+
+  // Markdown 列表
+  m = s.match(/^[-•*]\s+(.+)$/);
+  if (m) return { idx: null, rest: m[1] };
+
+  return null;
+}
+
+function isIntroOrOutro(text) {
+  const s = cleanText(text);
+  if (!s) return true;
+  if (/(评论区.*(?:打|打出|扣|回复|留言)|以上就是|感谢观看|记得点赞|关注不迷路|下期再见)/.test(s) && s.length < 110) {
+    return true;
+  }
+  if (/^(大家好|哈喽|今天给|今天带|刷到就是|这条视频|一口气讲透|用一条|准备好了吗|重点提醒|这里重点提醒)/.test(s) && s.length < 120) {
+    return true;
+  }
+  return false;
+}
+
+function extractBadges(fullText, groupLabel) {
+  const badges = [];
+  const pushUnique = (txt) => {
+    const t = cleanText(txt);
+    if (!t || t.length > 8) return;
+    if (!badges.some(b => b.text === t)) badges.push({ text: t, style: badges.length === 0 ? 'primary' : 'secondary' });
+  };
+
+  // 学费 / 价格
+  let m = fullText.match(/(?:四年|4年|三年|3年)总?(?:学费|花费)\s*([\d.\-–~]+\s*万(?:以内|内)?)/);
+  if (m) pushUnique(`总${m[1].replace(/\s+/g, '')}`);
+  if (badges.length < 2) {
+    m = fullText.match(/一年学费(?:只要|约|仅)?\s*([\d.\-–~]+\s*万)/);
+    if (m) pushUnique(`年${m[1].replace(/\s+/g, '')}`);
+  }
+  if (badges.length < 2) {
+    m = fullText.match(/([\d.]+\s*元(?:\/月|\/年|起)?|免费(?:可用|开源|版)?|开源免费|完全开源|限时免费)/);
+    if (m) pushUnique(m[1].replace(/\s+/g, ''));
+  }
+
+  // QS / 院校层次 / 分数线 / 硬指标
+  if (badges.length < 2) {
+    m = fullText.match(/(20\d{2})?QS\s*(?:排名\s*)?(\d{1,3}|前十|前五十|前50|前百|前100)/i);
+    if (m) pushUnique(`QS${m[2]}`);
+  }
+  if (badges.length < 2) {
+    m = fullText.match(/(?:上海|沪)[^。；]{0,8}?(?:裸分)?(?:大约|约)?\s*(5\d{2}|6\d{2}|4\d{2})\s*分/);
+    if (m) pushUnique(`沪${m[1]}分`);
+  }
+  if (badges.length < 2) {
+    m = fullText.match(/(英语单科[≥>=]+\d+|C9|985|211|双证|双学位|特控线|本科线|4\+0|3\+0|3\+1|2\+2|1\+3|效率翻倍|省时\d+%|Top\s*\d+|TOP\s*\d+)/i);
+    if (m) pushUnique(m[1].replace(/单科/g, '').replace(/\s+/g, ''));
+  }
+
+  if (badges.length === 0) {
+    if (groupLabel) pushUnique(smartTruncate(groupLabel.replace(/[（(].*?[）)]/g, '').replace(/^第.+?[·•、\s]+/, ''), 6));
+    pushUnique('重点推荐');
+  } else if (badges.length === 1) {
+    if (groupLabel) {
+      const gShort = smartTruncate(groupLabel.replace(/[（(].*?[）)]/g, '').replace(/^第[一二三四五六七八九十\d]+[梯队类部篇][\s·•、:：]*/, ''), 6);
+      if (gShort && gShort.length >= 2) pushUnique(gShort);
+    }
+    if (badges.length === 1 && /高性价比|性价比/.test(fullText)) pushUnique('高性价比');
+    else if (badges.length === 1 && /推荐|首选|头部|标杆|王牌/.test(fullText)) pushUnique('精选推荐');
+  }
+
+  return badges.slice(0, 2);
+}
+
+function buildCardFromItem(rawItem, orderIdx, displayNum) {
+  const full = cleanText(rawItem.text);
+  // 拆出名称与正文
+  let rawName = rawItem.title || '';
+  let desc = full;
+
+  if (!rawName) {
+    // 优先用第一个中文句号/冒号/逗号拆分
+    const splitMatch = full.match(/^([^，,。；：:\n]{2,22})[，,。；：:]\s*([\s\S]*)$/);
+    if (splitMatch) {
+      rawName = splitMatch[1];
+      desc = splitMatch[2] || full;
+    } else {
+      rawName = smartTruncate(full, 12);
+      desc = full;
+    }
+  }
+
+  const name = formatNameForCard(rawName);
+  const badges = extractBadges(`${rawName} ${desc}`, rawItem.group);
+
+  // 将描述拆成细粒度短句（避免 teal/amber/body 重复）
+  const rawClauses = desc
+    .replace(/\r/g, '')
+    .split(/[。！？；\n]+/)
+    .map(c => cleanText(c))
+    .filter(c => c.length >= 2);
+
+  const subClauses = [];
+  for (const rc of rawClauses) {
+    const parts = rc.split(/[，,]/).map(p => cleanText(p)).filter(p => p.length >= 2);
+    subClauses.push(...parts);
+  }
+
+  const fitRe = /(适合|建议|面向|人群|推荐给|闭眼冲|党$)/;
+  const fitClause = rawClauses.find(c => fitRe.test(c)) || subClauses.find(c => fitRe.test(c)) || '';
+  const nonFitSubs = subClauses.filter(c => !fitRe.test(c));
+
+  // 核心亮点（teal）：优先取非“适合...”的前 1~2 个短语组合
+  let tealClause = nonFitSubs[0] || subClauses[0] || rawName;
+  if (tealClause.length < 10 && nonFitSubs[1] && !/(免费版|适合)/.test(nonFitSubs[1])) {
+    tealClause = `${tealClause}，${nonFitSubs[1]}`;
+  }
+  tealClause = smartTruncate(tealClause, 22);
+
+  // 橙金 ★ 卖点：优先从剩余短语中挑选高冲击力词句（避开与 teal 完全相同）
+  const highlightRe = /(唯一|最大|最高|最低|首所|最早|降分|保研|免雅思|奖学金|红利|捡漏|认证|免费|开源|翻倍|神器|王牌|爆涨|暴涨|高达|\d+%|≥\d+|前十|前百|TOP\d+|双学位|双证|直录|互转|首选|低至|顶尖|丰富|高颜值|自动生成)/i;
+  const amberCandidates = nonFitSubs.filter(p => p !== nonFitSubs[0] && !tealClause.includes(p));
+  let amberClause = amberCandidates.find(p => highlightRe.test(p))
+    || subClauses.find(p => !fitRe.test(p) && p !== nonFitSubs[0] && highlightRe.test(p))
+    || amberCandidates[0]
+    || nonFitSubs[1]
+    || '';
+  if (!amberClause) amberClause = '高价值核心推荐';
+  amberClause = smartTruncate(amberClause, 14);
+
+  // 精炼摘要（body）：优先放“适合...”句，否则放剩余未用信息
+  let body = '';
+  if (fitClause) {
+    const fParts = fitClause.split(/[，,]/).map(p => cleanText(p)).filter(Boolean);
+    const onlyFit = fParts.filter(p => fitRe.test(p) || (!tealClause.includes(p) && !amberClause.includes(p)));
+    body = smartTruncate(onlyFit.join('，') || fitClause, 32);
+  } else {
+    const rest = nonFitSubs.filter(p => !tealClause.includes(p) && !amberClause.includes(p));
+    body = smartTruncate(rest.join('，') || rawClauses[rawClauses.length - 1] || desc, 32);
+  }
+  if (!body.endsWith('。') && body.length > 0) body += '。';
+
+  return {
+    num: String(displayNum).padStart(2, '0'),
+    name,
+    badges,
+    teal: tealClause,
+    amber: amberClause.startsWith('★') ? amberClause : `★ ${amberClause}`,
+    body,
+    order: orderIdx,
+  };
+}
+
+function parseScriptIntoItems(script) {
+  const lines = String(script || '')
+    .replace(/\r/g, '')
+    .split('\n')
+    .map(l => l.trim())
+    .filter(Boolean);
+
+  const items = [];
+  let currentGroup = '';
+  let currentItem = null;
+
+  const flush = () => {
+    if (currentItem) {
+      const joined = currentItem.parts.join(' ').trim();
+      if (joined.length >= 2 || currentItem.title) {
+        items.push({
+          idx: currentItem.idx,
+          title: currentItem.title,
+          text: joined,
+          group: currentItem.group,
+        });
+      }
+      currentItem = null;
+    }
+  };
+
+  for (const line of lines) {
+    if (isHeadingLine(line)) {
+      flush();
+      currentGroup = cleanText(line).replace(/^#+\s*/, '').replace(/[：:]+$/, '');
+      continue;
+    }
+
+    const m = matchItemStart(line);
+    if (m) {
+      flush();
+      currentItem = {
+        idx: m.idx,
+        title: '',
+        parts: [m.rest],
+        group: currentGroup,
+      };
+      continue;
+    }
+
+    // 段落中如果本身包含“第X所/个”但前面没换行，尝试忽略开场白
+    if (!currentItem) {
+      if (isIntroOrOutro(line)) continue;
+      // 检查行内是不是纯引导/过渡句
+      if (/^(如果|接下来|前面这|下面这|好，咱们)/.test(line) && line.length < 70) continue;
+      // 普通无编号段落暂作一条候选
+      currentItem = {
+        idx: null,
+        title: '',
+        parts: [line],
+        group: currentGroup,
+      };
+    } else {
+      // 若是纯结尾引流段则结束当前项
+      if (isIntroOrOutro(line) && /(评论区|以上就是|感谢观看)/.test(line)) {
+        flush();
+        continue;
+      }
+      currentItem.parts.push(line);
+    }
+  }
+  flush();
+
+  // 如果检测到明显是有编号的列表，过滤掉混入的无编号过渡段
+  const numbered = items.filter(it => it.idx != null);
+  if (numbered.length >= 3) {
+    return numbered;
+  }
+  return items;
+}
+
+function buildPages(rawItems, ctaKeyword, title, targetDuration) {
+  const n = rawItems.length;
+  const pageSpecs = [];
+
+  if (n <= 5) {
+    pageSpecs.push({ items: rawItems, layout: 'grid-2x3', hasCta: true });
+  } else if (n === 6) {
+    pageSpecs.push({ items: rawItems, layout: 'grid-2x3', hasCta: false });
+  } else if (n === 7) {
+    pageSpecs.push({ items: rawItems, layout: 'grid-2x4', hasCta: true });
+  } else if (n === 8) {
+    pageSpecs.push({ items: rawItems.slice(0, 4), layout: 'grid-2x3', hasCta: false });
+    // 8 条直接用 1 页 grid-2x4 最饱满清晰！
+    pageSpecs.length = 0;
+    pageSpecs.push({ items: rawItems, layout: 'grid-2x4', hasCta: false });
+  } else {
+    // 动态混排 grid-2x3 (6格) 和 grid-2x4 (8格)，尾页留 1 格给 ctaCard
+    let cursor = 0;
+    while (cursor < n) {
+      const remain = n - cursor;
+      if (remain <= 5) {
+        pageSpecs.push({ items: rawItems.slice(cursor), layout: 'grid-2x3', hasCta: true });
+        break;
+      }
+      if (remain === 7) {
+        pageSpecs.push({ items: rawItems.slice(cursor), layout: 'grid-2x4', hasCta: true });
+        break;
+      }
+      if (remain === 6) {
+        pageSpecs.push({ items: rawItems.slice(cursor, cursor + 3), layout: 'grid-2x3', hasCta: false });
+        pageSpecs.pop();
+        pageSpecs.push({ items: rawItems.slice(cursor), layout: 'grid-2x3', hasCta: false });
+        break;
+      }
+      // 当剩余 >= 12 或总数 > 18 时优先使用 8 卡页控制总页数简洁
+      const chunkSize = (remain >= 14 || n > 18) ? 8 : 6;
+      pageSpecs.push({
+        items: rawItems.slice(cursor, cursor + chunkSize),
+        layout: chunkSize === 8 ? 'grid-2x4' : 'grid-2x3',
+        hasCta: false,
+      });
+      cursor += chunkSize;
+    }
+  }
+
+  // 若总数是 6 的倍数或 8 的倍数且需要结尾 CTA，给最后一页配上紧凑说明或仅保持满格对称
+  const totalPages = pageSpecs.length;
+  const safeTarget = Math.max(8, Math.min(120, Number(targetDuration) || 18));
+  const weights = pageSpecs.map(ps => ps.items.length + (ps.hasCta ? 0.5 : 0));
+  const weightSum = weights.reduce((a, b) => a + b, 0) || 1;
+
+  // 精确按权重分配每页时长，保证总和等于 safeTarget（精确到 0.1s）
+  let used = 0;
+  const durations = pageSpecs.map((ps, idx) => {
+    if (idx === totalPages - 1) {
+      return Number(Math.max(2.0, safeTarget - used).toFixed(1));
+    }
+    const raw = (safeTarget * weights[idx]) / weightSum;
+    const d = Number(Math.max(2.0, raw).toFixed(1));
+    used += d;
+    return d;
+  });
+
+  const isFast = safeTarget <= 22;
+  let globalNum = 1;
+
+  const pages = pageSpecs.map((spec, pIdx) => {
+    const cards = spec.items.map((it, localIdx) => buildCardFromItem(it, localIdx, globalNum++));
+    const groups = [...new Set(spec.items.map(it => it.group).filter(Boolean))];
+    const eyebrow = groups.length > 0
+      ? smartTruncate(`${groups[0]}（本页 ${cards.length} 项）`, 28)
+      : `核心精选速查（第 ${pIdx + 1} 组 · ${cards.length} 项）`;
+
+    const pageObj = {
+      id: `page${String(pIdx + 1).padStart(2, '0')}`,
+      pageLabel: `${String(pIdx + 1).padStart(2, '0')} / ${String(totalPages).padStart(2, '0')}`,
+      eyebrow,
+      duration: durations[pIdx],
+      layout: spec.layout,
+      stagger: isFast ? (spec.layout === 'grid-2x4' ? 0.10 : 0.14) : (spec.layout === 'grid-2x4' ? 0.28 : 0.38),
+      cardEnterDuration: isFast ? 0.22 : 0.42,
+      exitDuration: pIdx === totalPages - 1 ? 0 : (isFast ? 0.20 : 0.38),
+      cards,
+    };
+
+    if (spec.hasCta) {
+      const slotCount = spec.layout === 'grid-2x4' ? 8 : 6;
+      pageObj.ctaCard = {
+        order: Math.min(slotCount - 1, cards.length),
+        badge: `★ 完整清单领取`,
+        title: `评论区打出\n「${ctaKeyword}」`,
+        desc: `免费领取《${smartTruncate(title, 12)}》完整版对照清单与资料！`,
+        sub: `点赞收藏防走丢 · 持续更新高价值干货`,
+      };
+    }
+
+    // 如果 grid-2x3 有空位（例如只有 4 张卡且没有 cta），补一张简洁提示卡填满视觉平衡
+    if (!spec.hasCta && spec.layout === 'grid-2x3' && cards.length === 5) {
+      pageObj.tipCard = {
+        order: 5,
+        tag: '本页速览',
+        title: smartTruncate(title, 12),
+        points: [
+          { label: '核心看点', value: `精选 ${cards.length} 项高价值条目` },
+          { label: '快速筛选', value: '重点关注胶囊标签与 ★ 亮点' },
+          { label: '领取资料', value: `评论区打出「${ctaKeyword}」` },
+        ],
+      };
+    }
+
+    return pageObj;
+  });
+
+  return pages;
+}
+
+export function generateProjectFromScript(input = {}) {
+  const script = String(input.script || '').trim();
+  if (!script) {
+    throw new Error('文案内容不能为空');
+  }
+
+  const aspect = input.aspect === '9:16' ? '9:16' : '3:4';
+  const width = 1080;
+  const height = aspect === '9:16' ? 1920 : 1440;
+  const targetDuration = Math.max(8, Math.min(120, Number(input.targetDuration) || 18));
+  const title = cleanText(input.title) || extractAutoTitle(script);
+  const ctaKeyword = extractCtaKeyword(script, input.ctaKeyword);
+
+  let themeRule = detectTheme(`${title}\n${script}`);
+  if (input.themeMode && input.themeMode !== 'auto' && THEME_BY_ID[input.themeMode]) {
+    themeRule = THEME_BY_ID[input.themeMode];
+  }
+
+  const rawItems = parseScriptIntoItems(script);
+  if (rawItems.length === 0) {
+    throw new Error('未能从文案中识别出有效条目，请检查换行或编号格式');
+  }
+
+  const pages = buildPages(rawItems, ctaKeyword, title, targetDuration);
+  const safeFile = `${title.replace(/[\\/:*?"<>|\s]+/g, '_')}_${aspect.replace(':', 'x')}_${Math.round(targetDuration)}s.mp4`;
+
+  const data = {
+    meta: {
+      aspect,
+      width,
+      height,
+      fps: 30,
+      theme: themeRule.id,
+      title,
+      legend: `共汇总 ${rawItems.length} 项精选内容 · 快速速查`,
+      legendTeal: themeRule.tealLegend,
+      legendAmber: themeRule.amberLegend,
+      footer: `口径：本视频内容依据所提供脚本自动提炼整理，供信息速查与参考；具体数据、价格及规则请以最新官方发布为准。`,
+      outputFile: safeFile,
+    },
+    pages,
+  };
+
+  const totalDuration = Number(pages.reduce((a, p) => a + p.duration, 0).toFixed(1));
+  return {
+    engine: 'local',
+    themePreset: themeRule.id,
+    themeName: themeRule.label,
+    cardCount: rawItems.length,
+    pageCount: pages.length,
+    totalDuration,
+    data,
+  };
+}
+
+function normalizeAndValidateLLMData(rawJson, fallbackInput) {
+  const aspect = fallbackInput.aspect === '9:16' ? '9:16' : '3:4';
+  const targetDuration = Math.max(8, Math.min(120, Number(fallbackInput.targetDuration) || 18));
+  const title = cleanText(rawJson?.meta?.title) || cleanText(fallbackInput.title) || extractAutoTitle(fallbackInput.script);
+
+  let themeId = rawJson?.meta?.theme;
+  if (typeof themeId === 'object' && themeId?.preset) themeId = themeId.preset;
+  if (!THEME_BY_ID[themeId]) {
+    themeId = (fallbackInput.themeMode && fallbackInput.themeMode !== 'auto' && THEME_BY_ID[fallbackInput.themeMode])
+      ? fallbackInput.themeMode
+      : detectTheme(`${title}\n${fallbackInput.script}`).id;
+  }
+  const themeRule = THEME_BY_ID[themeId];
+
+  if (!Array.isArray(rawJson?.pages) || rawJson.pages.length === 0) {
+    throw new Error('AI 返回结果缺少有效的 pages 数组');
+  }
+
+  const isFast = targetDuration <= 22;
+  const totalPages = rawJson.pages.length;
+  let globalCardCount = 0;
+
+  const pages = rawJson.pages.map((pg, pIdx) => {
+    const layout = ['grid-2x3', 'grid-2x4'].includes(pg.layout) ? pg.layout : ((pg.cards?.length || 0) > 6 ? 'grid-2x4' : 'grid-2x3');
+    const cards = (Array.isArray(pg.cards) ? pg.cards : []).slice(0, layout === 'grid-2x4' ? 8 : 6).map((c, idx) => {
+      globalCardCount++;
+      const badges = (Array.isArray(c.badges) ? c.badges : []).slice(0, 2).map((b, bi) => ({
+        text: smartTruncate(typeof b === 'string' ? b : b?.text, 8),
+        style: bi === 0 ? 'primary' : 'secondary',
+      })).filter(b => b.text);
+      const amber = cleanText(c.amber || '核心亮点');
+      return {
+        num: String(c.num || globalCardCount).padStart(2, '0'),
+        name: formatNameForCard(c.name || `条目${globalCardCount}`),
+        badges: badges.length ? badges : [{ text: '推荐', style: 'primary' }],
+        teal: smartTruncate(c.teal || '', 24),
+        amber: amber.startsWith('★') ? smartTruncate(amber, 16) : `★ ${smartTruncate(amber, 14)}`,
+        body: smartTruncate(c.body || '', 34),
+        order: idx,
+      };
+    });
+
+    const out = {
+      id: `page${String(pIdx + 1).padStart(2, '0')}`,
+      pageLabel: `${String(pIdx + 1).padStart(2, '0')} / ${String(totalPages).padStart(2, '0')}`,
+      eyebrow: smartTruncate(pg.eyebrow || `核心速查（第 ${pIdx + 1} 组）`, 28),
+      duration: Math.max(2, Number(pg.duration) || Number((targetDuration / totalPages).toFixed(1))),
+      layout,
+      stagger: isFast ? (layout === 'grid-2x4' ? 0.10 : 0.14) : 0.35,
+      cardEnterDuration: isFast ? 0.22 : 0.42,
+      exitDuration: pIdx === totalPages - 1 ? 0 : (isFast ? 0.20 : 0.38),
+      cards,
+    };
+
+    if (pg.ctaCard && cards.length < (layout === 'grid-2x4' ? 8 : 6)) {
+      out.ctaCard = {
+        order: cards.length,
+        badge: smartTruncate(pg.ctaCard.badge || '★ 完整资料领取', 14),
+        title: String(pg.ctaCard.title || `评论区打出\n「${extractCtaKeyword(fallbackInput.script, fallbackInput.ctaKeyword)}」`),
+        desc: smartTruncate(pg.ctaCard.desc || '免费领取完整对照清单与最新资料！', 34),
+        sub: smartTruncate(pg.ctaCard.sub || '点赞收藏防走丢', 22),
+      };
+    }
+    return out;
+  });
+
+  // 归一化总时长精确等于 targetDuration
+  const rawSum = pages.reduce((a, p) => a + p.duration, 0) || 1;
+  let used = 0;
+  pages.forEach((p, idx) => {
+    if (idx === pages.length - 1) p.duration = Number(Math.max(2, targetDuration - used).toFixed(1));
+    else {
+      p.duration = Number(Math.max(2, (targetDuration * p.duration) / rawSum).toFixed(1));
+      used += p.duration;
+    }
+  });
+
+  const safeFile = `${title.replace(/[\\/:*?"<>|\s]+/g, '_')}_${aspect.replace(':', 'x')}_${Math.round(targetDuration)}s.mp4`;
+  return {
+    themePreset: themeId,
+    themeName: themeRule.label,
+    cardCount: globalCardCount,
+    pageCount: pages.length,
+    totalDuration: Number(pages.reduce((a, p) => a + p.duration, 0).toFixed(1)),
+    data: {
+      meta: {
+        aspect,
+        width: 1080,
+        height: aspect === '9:16' ? 1920 : 1440,
+        fps: 30,
+        theme: fallbackInput.themeMode && fallbackInput.themeMode !== 'auto' ? fallbackInput.themeMode : themeId,
+        title,
+        legend: smartTruncate(rawJson?.meta?.legend || `共汇总 ${globalCardCount} 项精选内容`, 22),
+        legendTeal: cleanText(rawJson?.meta?.legendTeal || themeRule.tealLegend),
+        legendAmber: cleanText(rawJson?.meta?.legendAmber || themeRule.amberLegend),
+        footer: smartTruncate(rawJson?.meta?.footer || '口径：依据脚本内容精炼整理，仅供参考，具体以最新官方发布为准。', 78),
+        outputFile: safeFile,
+      },
+      pages,
+    },
+  };
+}
+
+export async function generateProjectWithLLM(input = {}, aiConfig = {}) {
+  const apiKey = cleanText(aiConfig?.apiKey);
+  if (!apiKey) {
+    return generateProjectFromScript(input);
+  }
+
+  const provider = aiConfig.provider === 'gemini' ? 'gemini' : 'openai';
+  const targetDuration = Math.max(8, Math.min(120, Number(input.targetDuration) || 18));
+  const systemPrompt = `你是短视频数据卡片主编。请将用户的标题与文案精炼为极速速查卡片视频 JSON（严禁输出 Markdown 代码块以外的解释）。
+严格规则：
+1. meta.theme 只能从以下 6 个中选择最匹配文案情绪与行业的：mint-academic, navy-gold, warm-amber, crimson-editorial, slate-tech, sage-minimal。
+2. meta.title 控制在 16 字以内，有吸引力。
+3. pages 数组每页 layout 只能是 "grid-2x3"（最多 6 格）或 "grid-2x4"（最多 8 格），尾页留 1 格放 ctaCard。
+4. 每张 card 字段长度严格控制防溢出：name≤14字（8字以上用\\n换行）、badges最多2枚每枚≤7字、teal≤22字、amber以"★ "开头且≤14字、body≤32字。
+5. 各页 duration 之和必须精确等于 ${targetDuration}。
+返回 JSON 结构：
+{"meta":{"theme":"...","title":"...","legend":"...","legendTeal":"...","legendAmber":"...","footer":"..."},"pages":[{"eyebrow":"...","layout":"grid-2x3","duration":4,"cards":[{"num":"01","name":"...","badges":[{"text":"...","style":"primary"}],"teal":"...","amber":"★ ...","body":"..."}],"ctaCard":{"badge":"★ 领取资料","title":"评论区打出\\n「关键词」","desc":"...","sub":"..."}}]`;
+
+  const userPrompt = `标题（留空请自行拟定）：${input.title || ''}\n画幅：${input.aspect || '3:4'}\n目标总时长：${targetDuration} 秒\n偏好主题：${input.themeMode || 'auto'}\n评论区关键词（留空请提取）：${input.ctaKeyword || ''}\n文案：\n${input.script}`;
+
+  try {
+    let textOut = '';
+    if (provider === 'gemini') {
+      const model = cleanText(aiConfig.model) || 'gemini-2.5-flash';
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ parts: [{ text: userPrompt }] }],
+          generationConfig: { responseMimeType: 'application/json', temperature: 0.4 },
+        }),
+      });
+      if (!resp.ok) throw new Error(`Gemini HTTP ${resp.status}`);
+      const json = await resp.json();
+      textOut = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    } else {
+      const baseUrl = (cleanText(aiConfig.baseUrl) || 'https://api.deepseek.com/v1').replace(/\/+$/, '');
+      const model = cleanText(aiConfig.model) || 'deepseek-chat';
+      const resp = await fetch(`${baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt },
+          ],
+          response_format: { type: 'json_object' },
+          temperature: 0.4,
+        }),
+      });
+      if (!resp.ok) throw new Error(`LLM HTTP ${resp.status}`);
+      const json = await resp.json();
+      textOut = json?.choices?.[0]?.message?.content || '';
+    }
+
+    const cleaned = textOut.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
+    const parsed = JSON.parse(cleaned);
+    const normalized = normalizeAndValidateLLMData(parsed, input);
+    return {
+      engine: provider === 'gemini' ? 'llm-gemini' : 'llm-openai',
+      ...normalized,
+    };
+  } catch (err) {
+    const fallback = generateProjectFromScript(input);
+    return {
+      ...fallback,
+      engine: 'local-fallback',
+      fallbackReason: err.message,
+    };
+  }
+}

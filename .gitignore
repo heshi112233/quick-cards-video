@@ -1,0 +1,15 @@
+# 输出产物与临时文件
+output/
+studio/output/
+*.mp4
+*.png
+*.log
+*.tmp
+
+# 依赖与系统文件
+node_modules/
+.env
+.env.*
+.DS_Store
+Thumbs.db
+desktop.ini

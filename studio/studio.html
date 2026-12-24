@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quick Cards Studio V2 · 极速数据卡片工作台</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0D1117;
+      color: #E6EDF3;
+      font-family: "Microsoft YaHei", system-ui, sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      height: 58px;
+      background: #161B22;
+      border-bottom: 1px solid #30363D;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15.5px; white-space: nowrap; }
+    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: #0D8A82; }
+    .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; }
+    button {
+      background: #21262D;
+      color: #E6EDF3;
+      border: 1px solid #30363D;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+    button:hover { background: #30363D; }
+    button.primary { background: #0D8A82; border-color: #0D8A82; color: #FFF; }
+    button.primary:hover { background: #129E95; }
+    button.accent { background: #1D4E89; border-color: #2B6CB0; color: #FFF; }
+    button.accent:hover { background: #2563A8; }
+    button.agent-pill {
+      background: #0F2E2B;
+      border-color: #1F7A70;
+      color: #7CF0E4;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button.agent-pill.paused {
+      background: #3B250C;
+      border-color: #B45309;
+      color: #FDE68A;
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #2DD4BF; }
+    .agent-pill.paused .status-dot { background: #F59E0B; }
+
+    main {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 470px 1fr;
+    }
+    .sidebar {
+      background: #12161D;
+      border-right: 1px solid #30363D;
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .panel {
+      background: #161B22;
+      border: 1px solid #2A313C;
+      border-radius: 10px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .panel.hero {
+      border-color: #1F6F68;
+      background: linear-gradient(180deg, #162226 0%, #161B22 100%);
+    }
+    .panel-title { font-size: 13px; font-weight: 800; color: #C9D1D9; }
+    .panel-sub { font-size: 11.5px; color: #8B949E; }
+    .row { display: flex; gap: 7px; align-items: center; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; }
+    label.mini { font-size: 11.5px; color: #8B949E; display: flex; flex-direction: column; gap: 4px; }
+    select, input[type="text"], input[type="password"], input[type="number"], textarea {
+      background: #0D1117;
+      color: #E6EDF3;
+      border: 1px solid #30363D;
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-size: 12.5px;
+      width: 100%;
+      font-family: inherit;
+    }
+    textarea#scriptInput {
+      height: 150px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+    textarea#jsonEditor {
+      font-family: Consolas, monospace;
+      font-size: 11.5px;
+      height: 190px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+    .mini-btn {
+      padding: 3px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border-radius: 6px;
+    }
+    .theme-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+    .theme-chip {
+      border: 1.5px solid #30363D;
+      border-radius: 8px;
+      padding: 7px 9px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      background: #0D1117;
+    }
+    .theme-chip.active { border-color: #26C6BA; background: #132528; }
+    .swatch-row { display: flex; gap: 5px; }
+    .swatch { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2); }
+    .theme-name { font-size: 11.5px; font-weight: 700; }
+    .dur-badge {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #134E4A;
+      color: #99F6E4;
+      white-space: nowrap;
+    }
+    .dur-badge.warn { background: #78350F; color: #FDE68A; }
+    .page-dur-row {
+      display: grid;
+      grid-template-columns: 64px 1fr 48px;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+    details summary {
+      font-size: 12px;
+      font-weight: 700;
+      color: #9FB1C3;
+      cursor: pointer;
+      user-select: none;
+    }
+    .preview-pane {
+      display: flex;
+      flex-direction: column;
+      background: #0B0E13;
+      min-height: 0;
+      position: relative;
+    }
+    .preview-stage { flex: 1; min-height: 0; position: relative; }
+    iframe { width: 100%; height: 100%; border: none; display: block; }
+    .page-jump-bar {
+      height: 40px;
+      background: #11161D;
+      border-top: 1px solid #262C36;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+      overflow-x: auto;
+    }
+    .page-jump-bar span { font-size: 11.5px; color: #8B949E; white-space: nowrap; }
+    .jump-btn { padding: 3px 10px; font-size: 11.5px; border-radius: 999px; }
+    .jump-btn.active { background: #0D8A82; border-color: #0D8A82; color: #FFF; }
+    .timeline-bar {
+      height: 50px;
+      background: #161B22;
+      border-top: 1px solid #30363D;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .status-box {
+      font-size: 12px;
+      color: #9FB1C3;
+      background: #0D1117;
+      border: 1px solid #2A313C;
+      border-radius: 7px;
+      padding: 8px 10px;
+      min-height: 36px;
+      word-break: break-all;
+      line-height: 1.45;
+    }
+    .toast {
+      position: fixed;
+      top: 70px;
+      right: 22px;
+      background: #0F2E2B;
+      border: 1px solid #26C6BA;
+      color: #E6FFFB;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+      z-index: 999;
+      display: none;
+    }
+    /* 桌面端接管模态弹窗 */
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.68);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    .modal-mask.open { display: flex; }
+    .modal {
+      width: 580px;
+      max-width: 92vw;
+      background: #161B22;
+      border: 1px solid #30363D;
+      border-radius: 14px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+    .endpoint-box {
+      background: #0D1117;
+      border: 1px solid #2A313C;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.65;
+      color: #A5F3FC;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>Quick Cards Studio · 极速数据卡片工作台 V2</span>
+    </div>
+    <div class="header-actions">
+      <button id="btnAgentModal" class="agent-pill">
+        <span class="status-dot"></span>
+        <span id="agentPillText">桌面端接管就绪</span>
+      </button>
+      <button id="btnCopyPrompt">📋 复制接管口令</button>
+      <button id="btnSave">保存预设</button>
+      <button id="btnPreview">导出预览图</button>
+      <button id="btnRender" class="primary">一键渲染 MP4</button>
+    </div>
+  </header>
+
+  <main>
+    <aside class="sidebar">
+      <!-- 核心：根据文案和标题一键自动生成 -->
+      <div class="panel hero">
+        <div class="row" style="justify-content:space-between;">
+          <span class="panel-title">✨ 根据文案和标题自动生成</span>
+          <div class="row" style="gap:4px;">
+            <button id="btnDemoAi" class="mini-btn">AI工具示例</button>
+            <button id="btnDemoEdu" class="mini-btn">升学示例</button>
+            <button id="btnClearScript" class="mini-btn">清空</button>
+          </div>
+        </div>
+        <input type="text" id="draftTitle" placeholder="输入视频主标题（留空则自动根据文案提炼）" />
+        <textarea id="scriptInput" placeholder="直接粘贴口播稿、榜单清单或分点文案（支持 第1所/1./①/大类标题/评论区关键词自动识别）..."></textarea>
+        <div class="grid2">
+          <label class="mini">画幅比例
+            <select id="draftAspect">
+              <option value="3:4">3:4 (1080×1440 小红书/抖音)</option>
+              <option value="9:16">9:16 (1080×1920 竖屏全屏)</option>
+            </select>
+          </label>
+          <label class="mini">目标总时长
+            <select id="draftDuration">
+              <option value="16">16 秒（极速）</option>
+              <option value="18" selected>18 秒（推荐）</option>
+              <option value="20">20 秒（上限）</option>
+              <option value="30">30 秒（适中）</option>
+              <option value="45">45 秒（详细）</option>
+            </select>
+          </label>
+        </div>
+        <div class="grid2">
+          <label class="mini">配色策略
+            <select id="draftThemeMode">
+              <option value="auto" selected>✨ 随文案自动配色</option>
+            </select>
+          </label>
+          <label class="mini">评论区关键词（选填）
+            <input type="text" id="draftCta" placeholder="留空自动从文案提取" />
+          </label>
+        </div>
+        <div class="row">
+          <button id="btnGenerate" class="primary" style="flex:1.25;padding:9px 12px;">✨ 一键自动生成</button>
+          <button id="btnHandToDesktop" class="accent" style="flex:1;padding:9px 10px;">🤖 交给桌面端接管</button>
+        </div>
+
+        <details>
+          <summary>⚙️ 可选：接入自有大模型 API 深度精炼（无 Key 也能用本地智能引擎）</summary>
+          <div style="display:flex;flex-direction:column;gap:7px;margin-top:8px;">
+            <div class="grid2">
+              <select id="aiProvider">
+                <option value="openai">OpenAI 兼容（DeepSeek/通义/GPT）</option>
+                <option value="gemini">Google Gemini</option>
+              </select>
+              <input type="text" id="aiModel" placeholder="模型名（如 deepseek-chat）" />
+            </div>
+            <input type="text" id="aiBaseUrl" placeholder="Base URL（OpenAI兼容，如 https://api.deepseek.com/v1）" />
+            <input type="password" id="aiApiKey" placeholder="API Key（仅存本机浏览器，不上传）" />
+          </div>
+        </details>
+      </div>
+
+      <!-- 预设与画幅微调 -->
+      <div class="panel">
+        <div class="panel-title">📁 加载已保存预设</div>
+        <select id="presetSelect"></select>
+        <div class="row">
+          <button id="btnAspect34" class="primary" style="flex:1;">3:4 (1080×1440)</button>
+          <button id="btnAspect916" style="flex:1;">9:16 (1080×1920)</button>
+        </div>
+      </div>
+
+      <!-- 配色微调 -->
+      <div class="panel">
+        <div class="panel-title">🎨 主题配色（自由切换 / 自定义色）</div>
+        <div class="theme-grid" id="themeGrid"></div>
+        <div class="row" style="font-size:12px;">
+          <label>主色 <input type="color" id="colorPrimary" value="#0D8A82" /></label>
+          <label>强调色 <input type="color" id="colorAccent" value="#D97706" /></label>
+          <button id="btnResetColor" style="margin-left:auto;padding:4px 10px;font-size:12px;">恢复预设色</button>
+        </div>
+      </div>
+
+      <!-- 时长滑块 -->
+      <div class="panel">
+        <div class="row" style="justify-content:space-between;">
+          <span class="panel-title">⏱ 各页停留时长</span>
+          <span class="dur-badge" id="totalDurBadge">总计 0.0s</span>
+        </div>
+        <div id="pageDurList" style="display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
+
+      <!-- 高级 JSON -->
+      <div class="panel">
+        <details>
+          <summary>🛠️ 高级 JSON 编辑器（点击展开）</summary>
+          <div style="display:flex;flex-direction:column;gap:7px;margin-top:8px;">
+            <textarea id="jsonEditor" spellcheck="false"></textarea>
+            <button id="btnApplyJson" style="align-self:flex-end;padding:5px 12px;">应用 JSON</button>
+          </div>
+        </details>
+      </div>
+
+      <div class="status-box" id="statusBox">就绪：粘贴文案并点击「一键自动生成」，或点击「交给桌面端接管」。</div>
+    </aside>
+
+    <section class="preview-pane">
+      <div class="preview-stage">
+        <iframe id="previewFrame" src="./template.html?embed=1"></iframe>
+      </div>
+      <div class="page-jump-bar" id="pageJumpBar">
+        <span>快捷跳页：</span>
+      </div>
+      <div class="timeline-bar">
+        <button id="btnPlay">播放</button>
+        <input type="range" id="scrubber" min="0" max="16" step="0.05" value="2" style="flex:1;" />
+        <span id="timeText" style="font-size:12px;font-variant-numeric:tabular-nums;width:100px;text-align:right;">0.0s / 16.0s</span>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- 桌面端接管管理弹窗 -->
+  <div class="modal-mask" id="agentModal">
+    <div class="modal">
+      <div class="row" style="justify-content:space-between;">
+        <h3 style="font-size:16px;">🤖 桌面端 AI 接管接口中心</h3>
+        <button id="btnCloseModal" class="mini-btn">关闭</button>
+      </div>
+      <div class="panel-sub">支持 Antigravity、Claude Desktop、ChatGPT Desktop、Cursor 等任意桌面端 AI 直接连接本工作台，读取文案草稿、推送策划 JSON、审图验收并渲染 MP4。</div>
+      <div class="endpoint-box" id="endpointInfo">加载中...</div>
+      <div class="grid2">
+        <label class="mini">算力主导模式
+          <select id="agentModeSelect">
+            <option value="desktop_cloud">桌面 AI 云端主导（推荐）</option>
+            <option value="local_auto">工作台本地自动解析</option>
+          </select>
+        </label>
+        <label class="mini">可选 Bearer Token 鉴权
+          <input type="text" id="agentTokenInput" placeholder="留空表示本机免密接管" />
+        </label>
+      </div>
+      <div class="row" style="justify-content:space-between;">
+        <button id="btnTogglePause">暂停外部接管</button>
+        <div class="row">
+          <button id="btnCopyPromptInModal" class="accent">📋 复制接管口令</button>
+          <button id="btnSaveAgentCfg" class="primary">保存接管配置</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let THEMES = {};
+    let CURRENT = null;
+    let CURRENT_NAME = 'zhongwai-16-3x4';
+    let PLAYING = false;
+    let LAST_TS = 0;
+    let CUR_T = 2.0;
+    let KNOWN_STATE_VERSION = 0;
+    let AGENT_PAUSED = false;
+    let DEFAULT_OUTPUT_DIR = 'E:\\AI 生成\\quick-cards-output';
+
+    const frame = document.getElementById('previewFrame');
+    const statusBox = document.getElementById('statusBox');
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => { el.style.display = 'none'; }, 3200);
+    }
+
+    function getTotalDuration() {
+      return (CURRENT?.pages || []).reduce((a, p) => a + (Number(p.duration) || 3), 0);
+    }
+
+    function getPageStartTime(idx) {
+      let s = 0;
+      for (let i = 0; i < idx && i < (CURRENT?.pages || []).length; i++) {
+        s += Number(CURRENT.pages[i].duration) || 3;
+      }
+      return s;
+    }
+
+    function syncFrame(timeOverride) {
+      if (!CURRENT) return;
+      const tot = getTotalDuration();
+      document.getElementById('scrubber').max = String(tot);
+      if (typeof timeOverride === 'number') CUR_T = Math.min(tot, Math.max(0, timeOverride));
+      document.getElementById('scrubber').value = String(CUR_T);
+      document.getElementById('timeText').textContent = `${CUR_T.toFixed(1)}s / ${tot.toFixed(1)}s`;
+      frame.contentWindow?.postMessage({ type: 'loadProject', data: CURRENT, themes: THEMES, time: CUR_T }, '*');
+      updateJumpButtons();
+    }
+
+    function updateJumpButtons() {
+      const bar = document.getElementById('pageJumpBar');
+      const pages = CURRENT?.pages || [];
+      let activeIdx = 0;
+      let cursor = 0;
+      for (let i = 0; i < pages.length; i++) {
+        const d = Number(pages[i].duration) || 3;
+        if (CUR_T >= cursor && CUR_T < cursor + d) { activeIdx = i; break; }
+        if (i === pages.length - 1) activeIdx = i;
+        cursor += d;
+      }
+      bar.innerHTML = '<span>快捷跳页：</span>';
+      pages.forEach((pg, idx) => {
+        const b = document.createElement('button');
+        b.className = `jump-btn ${idx === activeIdx ? 'active' : ''}`;
+        b.textContent = pg.pageLabel || `第${idx + 1}页`;
+        b.addEventListener('click', () => {
+          const st = getPageStartTime(idx);
+          const d = Number(pg.duration) || 3;
+          CUR_T = st + Math.max(0.5, d - 0.5);
+          document.getElementById('scrubber').value = String(CUR_T);
+          const tot = getTotalDuration();
+          document.getElementById('timeText').textContent = `${CUR_T.toFixed(1)}s / ${tot.toFixed(1)}s`;
+          frame.contentWindow?.postMessage({ type: 'seek', time: CUR_T }, '*');
+          updateJumpButtons();
+        });
+        bar.appendChild(b);
+      });
+    }
+
+    function pushProjectToServer() {
+      if (!CURRENT) return;
+      fetch('/api/project/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: CURRENT }),
+      }).then(r => r.json()).then(res => {
+        if (res.stateVersion) KNOWN_STATE_VERSION = Math.max(KNOWN_STATE_VERSION, res.stateVersion);
+      }).catch(() => {});
+    }
+
+    let draftTimer = null;
+    function syncDraftToServer() {
+      clearTimeout(draftTimer);
+      draftTimer = setTimeout(() => {
+        fetch('/api/draft', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(getDraftPayload()),
+        }).catch(() => {});
+      }, 300);
+    }
+
+    function getDraftPayload() {
+      return {
+        title: document.getElementById('draftTitle').value.trim(),
+        script: document.getElementById('scriptInput').value,
+        aspect: document.getElementById('draftAspect').value,
+        targetDuration: Number(document.getElementById('draftDuration').value) || 18,
+        themeMode: document.getElementById('draftThemeMode').value,
+        ctaKeyword: document.getElementById('draftCta').value.trim(),
+      };
+    }
+
+    function getAiConfig() {
+      const apiKey = document.getElementById('aiApiKey').value.trim();
+      if (!apiKey) return null;
+      return {
+        provider: document.getElementById('aiProvider').value,
+        model: document.getElementById('aiModel').value.trim(),
+        baseUrl: document.getElementById('aiBaseUrl').value.trim(),
+        apiKey,
+      };
+    }
+
+    function refreshControls() {
+      if (!CURRENT) return;
+      const aspect = CURRENT.meta?.aspect || '3:4';
+      document.getElementById('btnAspect34').classList.toggle('primary', aspect === '3:4');
+      document.getElementById('btnAspect916').classList.toggle('primary', aspect === '9:16');
+
+      const themePreset = typeof CURRENT.meta?.theme === 'string'
+        ? CURRENT.meta.theme
+        : (CURRENT.meta?.theme?.preset || 'mint-academic');
+      const overrides = typeof CURRENT.meta?.theme === 'object' ? (CURRENT.meta.theme.overrides || {}) : {};
+      const tv = THEMES[themePreset]?.vars || {};
+      document.getElementById('colorPrimary').value = overrides.primary || tv.primary || '#0D8A82';
+      document.getElementById('colorAccent').value = overrides.accent || tv.accent || '#D97706';
+
+      document.querySelectorAll('.theme-chip').forEach(el => {
+        el.classList.toggle('active', el.dataset.theme === themePreset);
+      });
+
+      const tot = getTotalDuration();
+      const badge = document.getElementById('totalDurBadge');
+      badge.textContent = `总计 ${tot.toFixed(1)}s ${tot <= 20 ? '✓ ≤20s' : '⚠ 超20s'}`;
+      badge.classList.toggle('warn', tot > 20);
+
+      const durList = document.getElementById('pageDurList');
+      durList.innerHTML = '';
+      (CURRENT.pages || []).forEach((pg, idx) => {
+        const row = document.createElement('div');
+        row.className = 'page-dur-row';
+        row.innerHTML = `
+          <span>${pg.pageLabel || `第${idx + 1}页`}</span>
+          <input type="range" min="1.5" max="12" step="0.5" value="${pg.duration}" />
+          <span style="text-align:right;">${Number(pg.duration).toFixed(1)}s</span>
+        `;
+        const rng = row.querySelector('input');
+        const txt = row.querySelectorAll('span')[1];
+        rng.addEventListener('input', () => {
+          pg.duration = Number(rng.value);
+          txt.textContent = `${pg.duration.toFixed(1)}s`;
+          document.getElementById('jsonEditor').value = JSON.stringify(CURRENT, null, 2);
+          const nt = getTotalDuration();
+          badge.textContent = `总计 ${nt.toFixed(1)}s ${nt <= 20 ? '✓ ≤20s' : '⚠ 超20s'}`;
+          badge.classList.toggle('warn', nt > 20);
+          syncFrame();
+          pushProjectToServer();
+        });
+        durList.appendChild(row);
+      });
+
+      document.getElementById('jsonEditor').value = JSON.stringify(CURRENT, null, 2);
+      updateJumpButtons();
+    }
+
+    function updateAgentBadge(cfg) {
+      AGENT_PAUSED = Boolean(cfg?.paused);
+      const pill = document.getElementById('btnAgentModal');
+      const txt = document.getElementById('agentPillText');
+      pill.classList.toggle('paused', AGENT_PAUSED);
+      txt.textContent = AGENT_PAUSED ? '接管已暂停' : '桌面端接管就绪';
+      document.getElementById('btnTogglePause').textContent = AGENT_PAUSED ? '恢复外部接管' : '暂停外部接管';
+    }
+
+    async function loadPreset(name) {
+      const r = await fetch(`/api/preset/${encodeURIComponent(name)}`);
+      CURRENT = await r.json();
+      CURRENT_NAME = name;
+      refreshControls();
+      syncFrame(Math.min(2.2, getTotalDuration() - 0.5));
+      statusBox.textContent = `已加载预设：${name}`;
+    }
+
+    async function copyTakeoverPrompt() {
+      await fetch('/api/draft', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(getDraftPayload()),
+      });
+      const r = await fetch('/api/agent/takeover-prompt');
+      const { prompt } = await r.json();
+      try {
+        await navigator.clipboard.writeText(prompt);
+        showToast('✓ 已复制桌面端接管口令，直接粘贴给桌面 AI 即可接管！');
+        statusBox.textContent = '已复制最新接管口令，等待桌面端回写（画布将自动热更新）。';
+      } catch {
+        window.prompt('请手动复制以下桌面端接管口令：', prompt);
+      }
+    }
+
+    async function init() {
+      // 恢复浏览器保存的可选 AI 配置
+      try {
+        const saved = JSON.parse(localStorage.getItem('qcs_ai_cfg') || '{}');
+        if (saved.provider) document.getElementById('aiProvider').value = saved.provider;
+        if (saved.model) document.getElementById('aiModel').value = saved.model;
+        if (saved.baseUrl) document.getElementById('aiBaseUrl').value = saved.baseUrl;
+        if (saved.apiKey) document.getElementById('aiApiKey').value = saved.apiKey;
+      } catch {}
+
+      const [tResp, pResp, sResp] = await Promise.all([
+        fetch('/api/themes'),
+        fetch('/api/presets'),
+        fetch('/api/agent/state'),
+      ]);
+      THEMES = await tResp.json();
+      const { presets } = await pResp.json();
+      const st = await sResp.json();
+      KNOWN_STATE_VERSION = st.stateVersion || 0;
+      DEFAULT_OUTPUT_DIR = st.outputDir || DEFAULT_OUTPUT_DIR;
+      updateAgentBadge(st.agentConfig);
+
+      // 填充主题下拉与色卡
+      const modeSel = document.getElementById('draftThemeMode');
+      const tGrid = document.getElementById('themeGrid');
+      tGrid.innerHTML = '';
+      Object.entries(THEMES).forEach(([key, val]) => {
+        const opt = document.createElement('option');
+        opt.value = key;
+        opt.textContent = val.name;
+        modeSel.appendChild(opt);
+
+        const chip = document.createElement('div');
+        chip.className = 'theme-chip';
+        chip.dataset.theme = key;
+        chip.innerHTML = `
+          <div class="swatch-row">${val.swatch.map(c => `<span class="swatch" style="background:${c}"></span>`).join('')}</div>
+          <div class="theme-name">${val.name}</div>
+        `;
+        chip.addEventListener('click', () => {
+          if (!CURRENT) return;
+          CURRENT.meta.theme = key;
+          refreshControls();
+          syncFrame();
+          pushProjectToServer();
+        });
+        tGrid.appendChild(chip);
+      });
+
+      const sel = document.getElementById('presetSelect');
+      sel.innerHTML = presets.map(p => `<option value="${p.name}">${p.title} (${p.aspect} · ${p.duration}s)</option>`).join('');
+      sel.addEventListener('change', () => loadPreset(sel.value));
+
+      frame.addEventListener('load', () => {
+        if (st.currentProject?.pages?.length) {
+          CURRENT = st.currentProject;
+          refreshControls();
+          syncFrame(Math.min(2.2, getTotalDuration() - 0.5));
+        } else if (presets.length > 0) {
+          loadPreset(presets[0].name);
+        }
+      });
+
+      // 轮询桌面端接管更新（每 1.5s）
+      setInterval(async () => {
+        try {
+          const r = await fetch('/api/agent/state');
+          if (!r.ok) return;
+          const next = await r.json();
+          updateAgentBadge(next.agentConfig);
+          if (next.stateVersion && next.stateVersion > KNOWN_STATE_VERSION) {
+            KNOWN_STATE_VERSION = next.stateVersion;
+            if (next.currentProject?.pages?.length) {
+              CURRENT = next.currentProject;
+              refreshControls();
+              syncFrame(Math.min(2.0, getTotalDuration() - 0.4));
+              const note = next.agentConfig?.lastAgentNote || '桌面端已更新画布';
+              showToast(`⚡ ${note}`);
+              statusBox.textContent = `桌面端同步：${note}`;
+            }
+          }
+        } catch {}
+      }, 1500);
+    }
+
+    // 草稿变更监听
+    ['draftTitle', 'scriptInput', 'draftAspect', 'draftDuration', 'draftThemeMode', 'draftCta'].forEach(id => {
+      document.getElementById(id).addEventListener('input', syncDraftToServer);
+      document.getElementById(id).addEventListener('change', syncDraftToServer);
+    });
+
+    // 保存可选 AI 配置
+    ['aiProvider', 'aiModel', 'aiBaseUrl', 'aiApiKey'].forEach(id => {
+      document.getElementById(id).addEventListener('change', () => {
+        localStorage.setItem('qcs_ai_cfg', JSON.stringify({
+          provider: document.getElementById('aiProvider').value,
+          model: document.getElementById('aiModel').value.trim(),
+          baseUrl: document.getElementById('aiBaseUrl').value.trim(),
+          apiKey: document.getElementById('aiApiKey').value.trim(),
+        }));
+      });
+    });
+
+    // 示例按钮
+    document.getElementById('btnDemoAi').addEventListener('click', () => {
+      document.getElementById('draftTitle').value = '2027必装8大AI效率神器';
+      document.getElementById('draftThemeMode').value = 'auto';
+      document.getElementById('draftDuration').value = '18';
+      document.getElementById('scriptInput').value = `1. Cursor：AI代码编辑器，支持全仓库语义补全与一键重构，编程效率翻倍。免费版可用，适合开发者与技术新手。\n2. NotebookLM：谷歌免费AI笔记本，上传PDF自动生成播客与思维导图，研究学习神器。适合大学生与研究员。\n3. DeepSeek：国产开源强推理大模型，代码与长文本极强，API成本低至1元档。适合高性价比办公。\n4. Perplexity：实时联网AI搜索引擎，每个答案都附带来源链接，信息核验首选。适合查资料写报告。\n5. Gamma：输入一句话自动生成高颜值PPT，支持一键导出。免费版够用，适合职场汇报。\n6. 剪映AI：内置自动字幕、智能去气口与画面包装，短视频剪辑效率翻倍。适合自媒体创作者。\n7. Claude：长文写作与逻辑分析顶尖，文案润色质感自然。适合内容创作与产品经理。\n8. Raycast：Mac效率启动器，集成AI对话与插件生态，开源插件丰富。适合重度键盘党。\n\n评论区打出 AI神器，我把全套工具导航发给你！`;
+      syncDraftToServer();
+    });
+
+    document.getElementById('btnDemoEdu').addEventListener('click', () => {
+      document.getElementById('draftTitle').value = '16所中外合办全景速查';
+      document.getElementById('draftThemeMode').value = 'auto';
+      document.getElementById('draftDuration').value = '16';
+      document.getElementById('scriptInput').value = `第一梯队 冲刺985档\n第1所，上海纽约大学。首所中美合办，美式通识小班。A档过特控线录，四年总学费86万。适合综合突出尖子生。\n第2所，昆山杜克大学。合作方全美前十杜克，90%申海外研，校测1分抵4分。四年总学费84万。适合科研兴趣浓学生。\n第3所，香港中文大学（深圳）。广东11年最高分，腾讯华为大疆校招，综评名额多门槛低。一年学费16.2万。上海约575分。\n第4所，香港科技大学（广州）。招生红利期，全热门新工科AI芯片新能源，英语单科≥120。一年学费5-10万。\n第5所，香港城市大学（东莞）。硬件新，奖学金最高160万。一年学费11.5万，上海563分。\n第二梯队 211分段双证\n第6所，宁波诺丁汉大学。首所独立法人，具保研资格，常拿牛剑offer。一年学费11万，上海541分。\n评论区打出 中外合办，领最新清单！`;
+      syncDraftToServer();
+    });
+
+    document.getElementById('btnClearScript').addEventListener('click', () => {
+      document.getElementById('draftTitle').value = '';
+      document.getElementById('scriptInput').value = '';
+      document.getElementById('draftCta').value = '';
+      syncDraftToServer();
+    });
+
+    // 一键自动生成
+    document.getElementById('btnGenerate').addEventListener('click', async () => {
+      const payload = getDraftPayload();
+      if (!payload.script.trim()) {
+        showToast('请先粘贴文案内容');
+        return;
+      }
+      const btn = document.getElementById('btnGenerate');
+      btn.textContent = '正在生成...';
+      btn.disabled = true;
+      try {
+        const resp = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...payload, aiConfig: getAiConfig() }),
+        });
+        const res = await resp.json();
+        if (!res.ok) throw new Error(res.error || '生成失败');
+        KNOWN_STATE_VERSION = Math.max(KNOWN_STATE_VERSION, res.stateVersion || 0);
+        CURRENT = res.data;
+        refreshControls();
+        syncFrame(Math.min(2.0, getTotalDuration() - 0.4));
+        const engineLabel = res.engine === 'local' ? '本地智能引擎' : (res.engine === 'local-fallback' ? `本地回退(${res.fallbackReason})` : res.engine);
+        statusBox.textContent = `✓ 已生成 ${res.cardCount} 张卡片 / ${res.pageCount} 页 / ${res.totalDuration}s | 主题：${res.themeName} | 引擎：${engineLabel}`;
+        showToast(`✨ 生成完成：${res.cardCount} 张卡片 · 自动配色「${res.themeName}」`);
+      } catch (e) {
+        statusBox.textContent = `生成失败：${e.message}`;
+        showToast(`生成失败：${e.message}`);
+      } finally {
+        btn.textContent = '✨ 一键自动生成';
+        btn.disabled = false;
+      }
+    });
+
+    // 交给桌面端接管
+    document.getElementById('btnHandToDesktop').addEventListener('click', copyTakeoverPrompt);
+    document.getElementById('btnCopyPrompt').addEventListener('click', copyTakeoverPrompt);
+    document.getElementById('btnCopyPromptInModal').addEventListener('click', copyTakeoverPrompt);
+
+    // 接管弹窗
+    document.getElementById('btnAgentModal').addEventListener('click', async () => {
+      const r = await fetch('/api/agent/state');
+      const st = await r.json();
+      document.getElementById('agentModeSelect').value = st.agentConfig.mode || 'desktop_cloud';
+      document.getElementById('endpointInfo').textContent =
+        `HTTP MCP : POST ${st.mcpEndpoint}\n` +
+        `REST API : GET ${st.studioUrl}/api/agent/state\n` +
+        `           POST ${st.studioUrl}/api/agent/execute\n` +
+        `Stdio MCP: ${st.stdioCommand}\n` +
+        `输出目录 : ${st.outputDir}\n` +
+        `最近接管 : ${st.agentConfig.lastAgentNote || '暂无'}`;
+      document.getElementById('agentModal').classList.add('open');
+    });
+    document.getElementById('btnCloseModal').addEventListener('click', () => {
+      document.getElementById('agentModal').classList.remove('open');
+    });
+    document.getElementById('btnTogglePause').addEventListener('click', async () => {
+      const r = await fetch('/api/agent/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paused: !AGENT_PAUSED }),
+      });
+      const res = await r.json();
+      updateAgentBadge(res.agentConfig);
+      showToast(res.agentConfig.paused ? '已暂停外部桌面端接管' : '已恢复外部桌面端接管');
+    });
+    document.getElementById('btnSaveAgentCfg').addEventListener('click', async () => {
+      const r = await fetch('/api/agent/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: document.getElementById('agentModeSelect').value,
+          token: document.getElementById('agentTokenInput').value,
+        }),
+      });
+      const res = await r.json();
+      updateAgentBadge(res.agentConfig);
+      showToast('已保存接管配置');
+      document.getElementById('agentModal').classList.remove('open');
+    });
+
+    // 画幅/颜色/JSON
+    document.getElementById('btnAspect34').addEventListener('click', () => {
+      if (!CURRENT) return;
+      CURRENT.meta.aspect = '3:4'; CURRENT.meta.width = 1080; CURRENT.meta.height = 1440;
+      refreshControls(); syncFrame(); pushProjectToServer();
+    });
+    document.getElementById('btnAspect916').addEventListener('click', () => {
+      if (!CURRENT) return;
+      CURRENT.meta.aspect = '9:16'; CURRENT.meta.width = 1080; CURRENT.meta.height = 1920;
+      refreshControls(); syncFrame(); pushProjectToServer();
+    });
+    function setCustomColor() {
+      if (!CURRENT) return;
+      const preset = typeof CURRENT.meta.theme === 'string' ? CURRENT.meta.theme : (CURRENT.meta.theme?.preset || 'mint-academic');
+      const primary = document.getElementById('colorPrimary').value;
+      const accent = document.getElementById('colorAccent').value;
+      CURRENT.meta.theme = {
+        preset,
+        overrides: { primary, primaryDeep: primary, primaryInk: primary, primarySoftInk: primary, darkCardFrom: primary, accent },
+      };
+      document.getElementById('jsonEditor').value = JSON.stringify(CURRENT, null, 2);
+      syncFrame(); pushProjectToServer();
+    }
+    document.getElementById('colorPrimary').addEventListener('input', setCustomColor);
+    document.getElementById('colorAccent').addEventListener('input', setCustomColor);
+    document.getElementById('btnResetColor').addEventListener('click', () => {
+      if (!CURRENT) return;
+      CURRENT.meta.theme = typeof CURRENT.meta.theme === 'string' ? CURRENT.meta.theme : (CURRENT.meta.theme?.preset || 'mint-academic');
+      refreshControls(); syncFrame(); pushProjectToServer();
+    });
+    document.getElementById('btnApplyJson').addEventListener('click', () => {
+      try {
+        CURRENT = JSON.parse(document.getElementById('jsonEditor').value);
+        refreshControls(); syncFrame(); pushProjectToServer();
+        statusBox.textContent = 'JSON 已应用并刷新预览。';
+      } catch (e) {
+        statusBox.textContent = `JSON 语法错误：${e.message}`;
+      }
+    });
+
+    document.getElementById('btnSave').addEventListener('click', async () => {
+      if (!CURRENT) return;
+      const safeName = (CURRENT.meta?.title || CURRENT_NAME).replace(/[\\/:*?"<>|\s]+/g, '_');
+      const r = await fetch('/api/save-preset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: safeName, data: CURRENT }),
+      });
+      const res = await r.json();
+      statusBox.textContent = res.ok ? `已保存预设：${res.path}` : `保存失败：${res.error}`;
+      showToast(res.ok ? '已保存为预设' : '保存失败');
+    });
+
+    async function startRender(previewOnly) {
+      if (!CURRENT) return;
+      statusBox.textContent = previewOnly ? '正在导出预览图...' : `正在渲染 MP4 -> ${DEFAULT_OUTPUT_DIR}`;
+      const r = await fetch('/api/render', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: CURRENT, previewOnly }),
+      });
+      const { jobId, outDir } = await r.json();
+      const timer = setInterval(async () => {
+        const sr = await fetch(`/api/render-status/${jobId}`);
+        const st = await sr.json();
+        if (st.status === 'running') {
+          statusBox.textContent = `渲染中：${st.progress}% | ${st.log.slice(-1)[0] || ''}`;
+        } else if (st.status === 'done') {
+          clearInterval(timer);
+          statusBox.textContent = previewOnly
+            ? `✓ 预览图已导出到：${outDir}`
+            : `✓ MP4 渲染完成：${st.output}`;
+          showToast(previewOnly ? '预览图导出完成' : 'MP4 渲染完成！');
+        } else {
+          clearInterval(timer);
+          statusBox.textContent = `渲染失败：${st.error || st.log.slice(-1)[0]}`;
+        }
+      }, 1000);
+    }
+    document.getElementById('btnPreview').addEventListener('click', () => startRender(true));
+    document.getElementById('btnRender').addEventListener('click', () => startRender(false));
+
+    document.getElementById('scrubber').addEventListener('input', (e) => {
+      CUR_T = Number(e.target.value);
+      const tot = getTotalDuration();
+      document.getElementById('timeText').textContent = `${CUR_T.toFixed(1)}s / ${tot.toFixed(1)}s`;
+      frame.contentWindow?.postMessage({ type: 'seek', time: CUR_T }, '*');
+      updateJumpButtons();
+    });
+
+    function tick(ts) {
+      if (!PLAYING) return;
+      const tot = getTotalDuration();
+      if (LAST_TS) {
+        CUR_T += (ts - LAST_TS) / 1000;
+        if (CUR_T > tot) CUR_T = 0;
+        document.getElementById('scrubber').value = String(CUR_T);
+        document.getElementById('timeText').textContent = `${CUR_T.toFixed(1)}s / ${tot.toFixed(1)}s`;
+        frame.contentWindow?.postMessage({ type: 'seek', time: CUR_T }, '*');
+        updateJumpButtons();
+      }
+      LAST_TS = ts;
+      requestAnimationFrame(tick);
+    }
+    document.getElementById('btnPlay').addEventListener('click', (e) => {
+      PLAYING = !PLAYING;
+      e.target.textContent = PLAYING ? '暂停' : '播放';
+      LAST_TS = 0;
+      if (PLAYING) requestAnimationFrame(tick);
+    });
+
+    init();
+  </script>
+</body>
+</html>
