@@ -1,0 +1,20 @@
+{
+  "presets": [
+    {
+      "name": "zhongwai-16-3x4",
+      "title": "16所中外合办 全景速查",
+      "aspect": "3:4",
+      "theme": "mint-academic",
+      "pages": 4,
+      "duration": 16.0
+    },
+    {
+      "name": "shanghai-32-3x4",
+      "title": "上海32所中外合办 全景速查",
+      "aspect": "3:4",
+      "theme": "mint-academic",
+      "pages": 6,
+      "duration": 18.5
+    }
+  ]
+}

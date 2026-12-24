@@ -1,0 +1,512 @@
+{
+  "meta": {
+    "aspect": "3:4",
+    "width": 1080,
+    "height": 1440,
+    "fps": 30,
+    "theme": "mint-academic",
+    "title": "上海32所中外合办 全景速查",
+    "legend": "按四大正规学制分类（4+0 / 3+1 / 2+2 / 1+3）",
+    "legendTeal": "青绿 = 对接院校/核心特色",
+    "legendAmber": "橙金 ★ = 门槛/王牌亮点",
+    "footer": "口径：汇总上海全部 32 所合规中外合办及国际本科项目，涵盖 2 所 4+0、6 所 3+1、13 所 2+2、11 所 1+3（含 1+2 / 0.5+3.5）；不在此名单内的非正规项目请谨慎甄别，以各校最新章程为准。",
+    "outputFile": "上海32所中外合办全景速查_3x4_18s.mp4"
+  },
+  "pages": [
+    {
+      "id": "page01",
+      "pageLabel": "01 / 06",
+      "eyebrow": "第一类 · 4+0 不出国中外合办（2所）+ 32所全览",
+      "duration": 3.0,
+      "layout": "tier1-overview",
+      "stagger": 0.16,
+      "cardEnterDuration": 0.22,
+      "exitDuration": 0.20,
+      "cards": [
+        {
+          "num": "01",
+          "name": "上海大学 4+0",
+          "badges": [
+            { "text": "年6.9万", "style": "primary" },
+            { "text": "QS87", "style": "secondary" }
+          ],
+          "teal": "业内计划外4+0头部·3商科专业",
+          "amber": "★ 高考前校测录·QS前百学位",
+          "body": "不限省份选科、不卡高考分，外方排名高于西浦/宁诺；普通家庭高性价比。",
+          "order": 0
+        },
+        {
+          "num": "02",
+          "name": "上海理工大学 4+0",
+          "badges": [
+            { "text": "年10万", "style": "primary" },
+            { "text": "春考305录", "style": "secondary" }
+          ],
+          "teal": "体量最大·复兴中路/淮海中路市区",
+          "amber": "★ 4+0与2+2互转·商工全覆",
+          "body": "可转2+2冲利兹/谢菲；春考过校测且语数英≥305分直接正式录取。",
+          "order": 1
+        }
+      ],
+      "overviewCard": {
+        "order": 2,
+        "badge": "★ 全网最全梳理",
+        "title": "上海全部 32 所正规中外合办 · 四大学制分布",
+        "items": [
+          { "type": "4+0 中外合办", "count": "2 所", "sub": "全程国内不出国，教育部备案，性价比高" },
+          { "type": "3+1 国际本科", "count": "6 所", "sub": "校测录取不卡高考分，适合未过本科线" },
+          { "type": "2+2 国际本科", "count": "13 所", "sub": "涵盖985/211至民办艺术，适合本科线上" },
+          { "type": "1+3 国际本科", "count": "11 所", "sub": "含1+2/0.5+3.5，适合冲刺海外名校家庭" }
+        ]
+      },
+      "compareCard": {
+        "order": 3,
+        "tag": "4+0 速比",
+        "title": "2 所正规 4+0 核心亮点对比",
+        "rows": [
+          { "school": "上海大学 4+0", "tuition": "年 6.9 万", "desc": "高考前校测录 · 毕业拿悉尼科大 QS87 学位" },
+          { "school": "上海理工 4+0", "tuition": "年 10 万", "desc": "市区顶配地段 · 4+0/2+2互转 · 春考305直录" }
+        ],
+        "note": "提示：上海经过教育部审批备案、不用出国的正规计划外 4+0 仅以上 2 所。"
+      }
+    },
+    {
+      "id": "page02",
+      "pageLabel": "02 / 06",
+      "eyebrow": "第二类 · 3+1 国际本科（6所 · 不卡高考分）",
+      "duration": 3.0,
+      "layout": "grid-2x3",
+      "stagger": 0.14,
+      "cardEnterDuration": 0.22,
+      "exitDuration": 0.20,
+      "cards": [
+        {
+          "num": "03",
+          "name": "华东师范大学\n3+1",
+          "badges": [
+            { "text": "商7.2万", "style": "primary" },
+            { "text": "艺7.8万", "style": "secondary" }
+          ],
+          "teal": "985自主运营·SQA老牌强校\n商科与艺术方向均有开设",
+          "amber": "★ 部分985本校师资授课",
+          "body": "口碑与生源突出，就读体验和升学成果均靠前。",
+          "order": 0
+        },
+        {
+          "num": "04",
+          "name": "上海财经大学\n3+1",
+          "badges": [
+            { "text": "年9万", "style": "primary" },
+            { "text": "3+1+1硕", "style": "secondary" }
+          ],
+          "teal": "财经211天花板·SQA最早授权",
+          "amber": "★ 办学20余年·规模最大",
+          "body": "王牌商科资质齐全；3+1+1本硕连读五年拿硕士。",
+          "order": 1
+        },
+        {
+          "num": "05",
+          "name": "上海交通大学\n3+1",
+          "badges": [
+            { "text": "年9.8万", "style": "primary" },
+            { "text": "C9主办", "style": "secondary" }
+          ],
+          "teal": "SQA3+1顶尖层次·上交主办",
+          "amber": "★ 商/计/艺术设计全覆盖",
+          "body": "交大牌子认可度极高，报名热度常年居高。",
+          "order": 2
+        },
+        {
+          "num": "06",
+          "name": "上海对外经贸\n大学 3+1",
+          "badges": [
+            { "text": "年6.5万", "style": "primary" },
+            { "text": "QS119", "style": "secondary" }
+          ],
+          "teal": "市教委单独批复定向·非SQA",
+          "amber": "★ 直对接皇家墨尔本理工",
+          "body": "排名优于多数SQA，本校师资，高性价比。",
+          "order": 3
+        },
+        {
+          "num": "07",
+          "name": "上海立信 3+1",
+          "badges": [
+            { "text": "年7.5万", "style": "primary" },
+            { "text": "2.5+1春班", "style": "secondary" }
+          ],
+          "teal": "财会金融特色·现代会计之父创办",
+          "amber": "★ 最快三年半拿本科文凭",
+          "body": "会计金融王牌，设2.5+1春季班适配财会。",
+          "order": 4
+        },
+        {
+          "num": "08",
+          "name": "上外贤达 3+1",
+          "badges": [
+            { "text": "年6.8万", "style": "primary" },
+            { "text": "7大专业", "style": "secondary" }
+          ],
+          "teal": "上海SQA专业最多·学费最低",
+          "amber": "★ 虹口/崇明双校区可选",
+          "body": "开设7个专业，预算友好，文科生稳妥升学首选。",
+          "order": 5
+        }
+      ]
+    },
+    {
+      "id": "page03",
+      "pageLabel": "03 / 06",
+      "eyebrow": "第三类 · 2+2 国际本科（上 · 985/211主办 5所）",
+      "duration": 3.0,
+      "layout": "grid-2x3",
+      "stagger": 0.14,
+      "cardEnterDuration": 0.22,
+      "exitDuration": 0.20,
+      "cards": [
+        {
+          "num": "09",
+          "name": "华东师范大学\n2+2",
+          "badges": [
+            { "text": "7.8-8.2万", "style": "primary" },
+            { "text": "985本部", "style": "secondary" }
+          ],
+          "teal": "伯明翰定向(QS68·英/迪拜)",
+          "amber": "★ 澳洲班对接西澳/麦考瑞",
+          "body": "商/教7.8万，计/伯明翰8.2万；985校本部办学。",
+          "order": 0
+        },
+        {
+          "num": "10",
+          "name": "上海财经大学\n2+2",
+          "badges": [
+            { "text": "财经211", "style": "primary" },
+            { "text": "四大方向", "style": "secondary" }
+          ],
+          "teal": "澳(昆/蒙)·英(伯/兰卡)",
+          "amber": "★ UTS定向AI/数据分析",
+          "body": "另有英美澳多国2+2，商文工按情况匹配。",
+          "order": 1
+        },
+        {
+          "num": "11",
+          "name": "上海外国语\n大学 2+2",
+          "badges": [
+            { "text": "211名校", "style": "primary" },
+            { "text": "可转1+2", "style": "secondary" }
+          ],
+          "teal": "澳五星(莫纳什/昆/阿德)",
+          "amber": "★ 达标可1+2三年拿QS50",
+          "body": "另有怀卡托、英澳新混合、美加1.5+2.5。",
+          "order": 2
+        },
+        {
+          "num": "12",
+          "name": "同济大学 2+2",
+          "badges": [
+            { "text": "年15.8万", "style": "primary" },
+            { "text": "985主办", "style": "secondary" }
+          ],
+          "teal": "NCUK体系·曼大/布大/利兹/谢菲",
+          "amber": "★ 成绩达标免雅思直升",
+          "body": "工/商/计/艺术齐全；学费偏高但名校出口极强。",
+          "order": 3
+        },
+        {
+          "num": "13",
+          "name": "上海交通大学\n2+2",
+          "badges": [
+            { "text": "7.8-10.8万", "style": "primary" },
+            { "text": "C9主办", "style": "secondary" }
+          ],
+          "teal": "红藤2+2对接莫/昆/杜伦",
+          "amber": "★ 马来诺丁汉4年约50万",
+          "body": "红藤10.8万文理兼收；马来7.8万适合普通家庭。",
+          "order": 4
+        }
+      ],
+      "tipCard": {
+        "order": 5,
+        "tag": "梯队速览",
+        "title": "第一梯队 2+2 · 985/211",
+        "points": [
+          { "label": "录取方式", "value": "不看高考分，校测通过即录" },
+          { "label": "适配人群", "value": "本科线上下、英语尚可学生" },
+          { "label": "外方层次", "value": "对接 QS 前百与罗素名校" },
+          { "label": "年学费档", "value": "国内约 7.8 万 – 15.8 万" }
+        ]
+      }
+    },
+    {
+      "id": "page04",
+      "pageLabel": "04 / 06",
+      "eyebrow": "第三类 · 2+2 国际本科（下 · 公办4所 + 民办艺术4所）",
+      "duration": 3.5,
+      "layout": "grid-2x4",
+      "stagger": 0.11,
+      "cardEnterDuration": 0.22,
+      "exitDuration": 0.20,
+      "cards": [
+        {
+          "num": "14",
+          "name": "上海立信 2+2",
+          "badges": [
+            { "text": "公办", "style": "primary" },
+            { "text": "4大国别", "style": "secondary" }
+          ],
+          "teal": "澳(西澳QS77)·马(南安QS111)",
+          "amber": "★ 英约克等·新坎特伯雷",
+          "body": "四大方向覆英澳马新，按对接排名分层清晰。",
+          "order": 0
+        },
+        {
+          "num": "15",
+          "name": "上海对外经贸\n大学 2+2",
+          "badges": [
+            { "text": "年7.5万", "style": "primary" },
+            { "text": "9国30+校", "style": "secondary" }
+          ],
+          "teal": "留基委东方国际联办·国别最广",
+          "amber": "★ 对接蒙纳士/昆士兰",
+          "body": "覆盖英澳美加新马匈等9国30余校，选择面极广。",
+          "order": 1
+        },
+        {
+          "num": "16",
+          "name": "华东政法大学\n2+2",
+          "badges": [
+            { "text": "年约13万", "style": "primary" },
+            { "text": "澳洲八大", "style": "secondary" }
+          ],
+          "teal": "西澳大学定向班·涉外法商特色",
+          "amber": "★ 涉外经贸/国际商法",
+          "body": "依托政法名校优势，直通澳洲八大名校西澳大学。",
+          "order": 2
+        },
+        {
+          "num": "17",
+          "name": "东华大学 2+2",
+          "badges": [
+            { "text": "商工7.8万", "style": "primary" },
+            { "text": "艺8.8万", "style": "secondary" }
+          ],
+          "teal": "中留服指导·服装时尚/视觉传达",
+          "amber": "★ 沪上少见优质艺术2+2",
+          "body": "合作校全在教育部备案名单，兼招商科与工程。",
+          "order": 3
+        },
+        {
+          "num": "18",
+          "name": "上海天华 2+2",
+          "badges": [
+            { "text": "QS31", "style": "primary" },
+            { "text": "4年≤50万", "style": "secondary" }
+          ],
+          "teal": "蒙纳士官方伙伴学院·民办高上限",
+          "amber": "★ 入学注册蒙纳士学籍",
+          "body": "毕业拿QS前50文凭；选马来校区全程50万内。",
+          "order": 4
+        },
+        {
+          "num": "19",
+          "name": "上海温哥华电影\n学院 2+2",
+          "badges": [
+            { "text": "2年24.2万", "style": "primary" },
+            { "text": "对接港八大", "style": "secondary" }
+          ],
+          "teal": "上大下属·市教委备案·影视动画",
+          "amber": "★ 少数可对接香港浸会",
+          "body": "电影/3D动画/游戏/声音设计，艺术中外合办首选。",
+          "order": 5
+        },
+        {
+          "num": "20",
+          "name": "上外贤达 2+2",
+          "badges": [
+            { "text": "年7.8万", "style": "primary" },
+            { "text": "QS40起步", "style": "secondary" }
+          ],
+          "teal": "对接QS40昆士兰·QS126麦考瑞",
+          "amber": "★ 大数据/会计热门专业",
+          "body": "学费亲民，主打大数据与会计方向，性价比稳健。",
+          "order": 6
+        },
+        {
+          "num": "21",
+          "name": "上海视觉艺术\n学院 2+2",
+          "badges": [
+            { "text": "年8.8万", "style": "primary" },
+            { "text": "艺术强校", "style": "secondary" }
+          ],
+          "teal": "对接创意艺术/RMIT/拉萨尔艺术",
+          "amber": "★ 适合艺考落榜生突围",
+          "body": "头部艺术校自有，数媒/动画/游戏/视传强。",
+          "order": 7
+        }
+      ]
+    },
+    {
+      "id": "page05",
+      "pageLabel": "05 / 06",
+      "eyebrow": "第四类 · 1+3 国际本科（上 · 名校预科 6所）",
+      "duration": 3.0,
+      "layout": "grid-2x3",
+      "stagger": 0.14,
+      "cardEnterDuration": 0.22,
+      "exitDuration": 0.20,
+      "cards": [
+        {
+          "num": "22",
+          "name": "上大悉尼工商\nIUP 1+3",
+          "badges": [
+            { "text": "年7.8万", "style": "primary" },
+            { "text": "1+3/2+2.5", "style": "secondary" }
+          ],
+          "teal": "独立于4+0·不锁UTS·自选外校",
+          "amber": "★ 出国再定专业·容错大",
+          "body": "对接UTS/昆/南安/JCU，商计传工灵活切换。",
+          "order": 0
+        },
+        {
+          "num": "23",
+          "name": "上理中英国际\n学院 1+3",
+          "badges": [
+            { "text": "年12万", "style": "primary" },
+            { "text": "共享校内", "style": "secondary" }
+          ],
+          "teal": "与4+0共享资源·对接布大/西澳",
+          "amber": "★ 覆盖奥克兰/谢菲尔德",
+          "body": "市区校内共享资源，冲刺英澳新顶尖名校。",
+          "order": 1
+        },
+        {
+          "num": "24",
+          "name": "上海外国语\n大学 1+3",
+          "badges": [
+            { "text": "年8.5万", "style": "primary" },
+            { "text": "留服备案", "style": "secondary" }
+          ],
+          "teal": "澳/英/美/新/马多线可选·留服备案",
+          "amber": "★ 语言教学为核心王牌",
+          "body": "发挥上外语言教学优势，顺利衔接海外本科。",
+          "order": 2
+        },
+        {
+          "num": "25",
+          "name": "同济大学\n1+3 预科",
+          "badges": [
+            { "text": "985本部", "style": "primary" },
+            { "text": "双定向班", "style": "secondary" }
+          ],
+          "teal": "名校班对接布里斯托/利兹",
+          "amber": "★ 新南威尔士定向1+3",
+          "body": "985校本部办学，直指英名校与澳洲八大UNSW。",
+          "order": 3
+        },
+        {
+          "num": "26",
+          "name": "上海交通大学\n1+3",
+          "badges": [
+            { "text": "年12.8万", "style": "primary" },
+            { "text": "英澳美名校", "style": "secondary" }
+          ],
+          "teal": "对接杜伦/蒙纳士/阿德/NYU",
+          "amber": "★ 主打冲刺海外高排名",
+          "body": "依托上交平台，适合英语好预算足冲顶尖名校。",
+          "order": 4
+        },
+        {
+          "num": "27",
+          "name": "上师大天华\n学院 1+3",
+          "badges": [
+            { "text": "英澳名校", "style": "primary" },
+            { "text": "预科通道", "style": "secondary" }
+          ],
+          "teal": "对接伯明翰·利兹·蒙纳士名校",
+          "amber": "★ 低门槛衔接海外名校",
+          "body": "国内一年夯实学术语言，后三年直升知名高校。",
+          "order": 5
+        }
+      ]
+    },
+    {
+      "id": "page06",
+      "pageLabel": "06 / 06",
+      "eyebrow": "第四类 · 1+3 / 1+2 / 0.5+3.5（下 · 5所）",
+      "duration": 3.0,
+      "layout": "grid-2x3",
+      "stagger": 0.14,
+      "cardEnterDuration": 0.22,
+      "exitDuration": 0,
+      "cards": [
+        {
+          "num": "28",
+          "name": "上海对外经贸\n大学 1+3",
+          "badges": [
+            { "text": "年6.54万", "style": "primary" },
+            { "text": "国别最多", "style": "secondary" }
+          ],
+          "teal": "沪上1+3高性价比·可选国家最多",
+          "amber": "★ 年学费仅 6.54 万",
+          "body": "花费亲民、升学国别最广，家庭适配度极高。",
+          "order": 0
+        },
+        {
+          "num": "29",
+          "name": "上海立信 1+3",
+          "badges": [
+            { "text": "年7.5万", "style": "primary" },
+            { "text": "ACCA免考", "style": "secondary" }
+          ],
+          "teal": "立信国际财经官方预科·财会专项",
+          "amber": "★ 配套 ACCA 免考课程",
+          "body": "对接埃克塞特/约克/西澳/麦考瑞，财会对口。",
+          "order": 1
+        },
+        {
+          "num": "30",
+          "name": "上海视觉艺术\n学院 1+3",
+          "badges": [
+            { "text": "年10.8万", "style": "primary" },
+            { "text": "艺术专属", "style": "secondary" }
+          ],
+          "teal": "沪上头部艺术院校·艺术专属预科",
+          "amber": "★ 专注衔接海外艺术名校",
+          "body": "面向艺术生定制，一年过渡衔接海外艺术院校。",
+          "order": 2
+        },
+        {
+          "num": "31",
+          "name": "华东理工大学\n1+2",
+          "badges": [
+            { "text": "年8.8万", "style": "primary" },
+            { "text": "211理工", "style": "secondary" }
+          ],
+          "teal": "中留服合作·AI/生物医药强项",
+          "amber": "★ 智能制造/智慧化工",
+          "body": "211理工强校，稀缺1+2三年学制硬核工科。",
+          "order": 3
+        },
+        {
+          "num": "32",
+          "name": "上海海事大学\n0.5+3.5",
+          "badges": [
+            { "text": "4年约42万", "style": "primary" },
+            { "text": "芬兰定向", "style": "secondary" }
+          ],
+          "teal": "国内半年+芬兰萨沃尼亚科大",
+          "amber": "★ 机械工程/工业管理",
+          "body": "较为小众但总花费可控，适合特定工科规划。",
+          "order": 4
+        }
+      ],
+      "ctaCard": {
+        "order": 5,
+        "badge": "★ 上海 32 所正规全名单",
+        "title": "评论区打出\n「上海」",
+        "desc": "免费领取 32 所完整院校清单与最新报考资料，按分数预算精准选校！",
+        "sub": "不在此 32 所名单内的非正规项目请谨慎甄别"
+      }
+    }
+  ]
+}

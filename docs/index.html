@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quick Cards Studio · 极速数据卡片短视频线上工作台</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0D1117;
+      color: #E6EDF3;
+      font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      min-height: 58px;
+      background: #161B22;
+      border-bottom: 1px solid #30363D;
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 15px; white-space: nowrap; }
+    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: #26C6BA; }
+    .online-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #0F2E2B;
+      border: 1px solid #1F7A70;
+      color: #7CF0E4;
+    }
+    .header-actions { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+    button {
+      background: #21262D;
+      color: #E6EDF3;
+      border: 1px solid #30363D;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+    button:hover { background: #30363D; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    button.primary { background: #0D8A82; border-color: #0D8A82; color: #FFF; }
+    button.primary:hover { background: #129E95; }
+    button.accent { background: #1D4E89; border-color: #2B6CB0; color: #FFF; }
+    button.accent:hover { background: #2563A8; }
+
+    main {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 460px 1fr;
+    }
+    .sidebar {
+      background: #12161D;
+      border-right: 1px solid #30363D;
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .panel {
+      background: #161B22;
+      border: 1px solid #2A313C;
+      border-radius: 10px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .panel.hero {
+      border-color: #1F6F68;
+      background: linear-gradient(180deg, #162226 0%, #161B22 100%);
+    }
+    .panel-title { font-size: 13px; font-weight: 800; color: #C9D1D9; }
+    .panel-sub { font-size: 11.5px; color: #8B949E; line-height: 1.5; }
+    .row { display: flex; gap: 7px; align-items: center; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    label.mini { font-size: 11.5px; color: #8B949E; display: flex; flex-direction: column; gap: 4px; }
+    select, input[type="text"], input[type="password"], textarea {
+      background: #0D1117;
+      color: #E6EDF3;
+      border: 1px solid #30363D;
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-size: 12.5px;
+      width: 100%;
+      font-family: inherit;
+    }
+    textarea#scriptInput { height: 150px; resize: vertical; line-height: 1.5; }
+    textarea#jsonEditor { font-family: Consolas, monospace; font-size: 11.5px; height: 185px; resize: vertical; line-height: 1.45; }
+    .mini-btn { padding: 3px 8px; font-size: 11.5px; font-weight: 600; border-radius: 6px; }
+    .theme-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+    .theme-chip {
+      border: 1.5px solid #30363D;
+      border-radius: 8px;
+      padding: 7px 9px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      background: #0D1117;
+    }
+    .theme-chip.active { border-color: #26C6BA; background: #132528; }
+    .swatch-row { display: flex; gap: 5px; }
+    .swatch { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2); }
+    .theme-name { font-size: 11.5px; font-weight: 700; }
+    .dur-badge {
+      font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+      background: #134E4A; color: #99F6E4; white-space: nowrap;
+    }
+    .dur-badge.warn { background: #78350F; color: #FDE68A; }
+    .page-dur-row { display: grid; grid-template-columns: 64px 1fr 48px; align-items: center; gap: 8px; font-size: 12px; }
+    details summary { font-size: 12px; font-weight: 700; color: #9FB1C3; cursor: pointer; user-select: none; }
+    .preview-pane { display: flex; flex-direction: column; background: #0B0E13; min-height: 0; position: relative; }
+    .preview-stage { flex: 1; min-height: 0; position: relative; }
+    iframe { width: 100%; height: 100%; border: none; display: block; }
+    .page-jump-bar {
+      height: 40px; background: #11161D; border-top: 1px solid #262C36;
+      padding: 0 16px; display: flex; align-items: center; gap: 7px; flex-shrink: 0; overflow-x: auto;
+    }
+    .page-jump-bar span { font-size: 11.5px; color: #8B949E; white-space: nowrap; }
+    .jump-btn { padding: 3px 10px; font-size: 11.5px; border-radius: 999px; }
+    .jump-btn.active { background: #0D8A82; border-color: #0D8A82; color: #FFF; }
+    .timeline-bar {
+      height: 50px; background: #161B22; border-top: 1px solid #30363D;
+      padding: 0 16px; display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+    }
+    .status-box {
+      font-size: 12px; color: #9FB1C3; background: #0D1117; border: 1px solid #2A313C;
+      border-radius: 7px; padding: 8px 10px; min-height: 36px; word-break: break-all; line-height: 1.45;
+    }
+    .toast {
+      position: fixed; top: 70px; right: 20px; background: #0F2E2B; border: 1px solid #26C6BA;
+      color: #E6FFFB; padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.45); z-index: 999; display: none; max-width: 90vw;
+    }
+    .modal-mask {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.68); display: none;
+      align-items: center; justify-content: center; z-index: 1000;
+    }
+    .modal-mask.open { display: flex; }
+    .modal {
+      width: 520px; max-width: 92vw; background: #161B22; border: 1px solid #30363D;
+      border-radius: 14px; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px;
+    }
+
+    @media (max-width: 960px) {
+      body { height: auto; overflow-y: auto; }
+      main { grid-template-columns: 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid #30363D; overflow-y: visible; }
+      .preview-stage { height: 72vh; min-height: 460px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>Quick Cards Studio</span>
+      <span class="online-tag">GitHub Pages 线上版</span>
+    </div>
+    <div class="header-actions">
+      <button id="btnLinkLocal">🔗 连接本机工作台</button>
+      <button id="btnSaveLocal">💾 保存预设</button>
+      <button id="btnExportPagePng">🖼️ 导出本页PNG</button>
+      <button id="btnExportAllPng">📑 导出全部PNG</button>
+      <button id="btnRecordVideo" class="primary">🎬 导出高清视频</button>
+    </div>
+  </header>
+
+  <main>
+    <aside class="sidebar">
+      <div class="panel hero">
+        <div class="row" style="justify-content:space-between;flex-wrap:wrap;">
+          <span class="panel-title">✨ 根据文案和标题自动生成</span>
+          <div class="row" style="gap:4px;">
+            <button id="btnDemoAi" class="mini-btn">AI工具示例</button>
+            <button id="btnDemoEdu" class="mini-btn">升学示例</button>
+            <button id="btnClearScript" class="mini-btn">清空</button>
+          </div>
+        </div>
+        <input type="text" id="draftTitle" placeholder="输入视频主标题（留空则自动根据文案提炼）" />
+        <textarea id="scriptInput" placeholder="直接粘贴口播稿、榜单清单或分点文案（支持 第1所/1./①/大类标题/评论区关键词自动识别）..."></textarea>
+        <div class="grid2">
+          <label class="mini">画幅比例
+            <select id="draftAspect">
+              <option value="3:4">3:4 (1080×1440 小红书/抖音)</option>
+              <option value="9:16">9:16 (1080×1920 竖屏全屏)</option>
+            </select>
+          </label>
+          <label class="mini">目标总时长
+            <select id="draftDuration">
+              <option value="16">16 秒（极速）</option>
+              <option value="18" selected>18 秒（推荐）</option>
+              <option value="20">20 秒（上限）</option>
+              <option value="30">30 秒（适中）</option>
+              <option value="45">45 秒（详细）</option>
+            </select>
+          </label>
+        </div>
+        <div class="grid2">
+          <label class="mini">配色策略
+            <select id="draftThemeMode">
+              <option value="auto" selected>✨ 随文案自动配色</option>
+            </select>
+          </label>
+          <label class="mini">评论区关键词（选填）
+            <input type="text" id="draftCta" placeholder="留空自动从文案提取" />
+          </label>
+        </div>
+        <div class="row">
+          <button id="btnGenerate" class="primary" style="flex:1;padding:10px 12px;">✨ 一键自动生成</button>
+          <button id="btnCopyPrompt" class="accent" style="padding:10px 12px;">📋 复制AI接管口令</button>
+        </div>
+
+        <details>
+          <summary>⚙️ 可选：接入自有大模型 API 深度精炼（无 Key 直接用本地智能引擎）</summary>
+          <div style="display:flex;flex-direction:column;gap:7px;margin-top:8px;">
+            <div class="grid2">
+              <select id="aiProvider">
+                <option value="openai">OpenAI 兼容（DeepSeek/通义/GPT）</option>
+                <option value="gemini">Google Gemini</option>
+              </select>
+              <input type="text" id="aiModel" placeholder="模型名（如 deepseek-chat）" />
+            </div>
+            <input type="text" id="aiBaseUrl" placeholder="Base URL（如 https://api.deepseek.com/v1）" />
+            <input type="password" id="aiApiKey" placeholder="API Key（仅存当前浏览器 localStorage）" />
+          </div>
+        </details>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">📁 内置与本地预设</div>
+        <select id="presetSelect"></select>
+        <div class="row">
+          <button id="btnAspect34" class="primary" style="flex:1;">3:4 (1080×1440)</button>
+          <button id="btnAspect916" style="flex:1;">9:16 (1080×1920)</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">🎨 主题配色（自由切换 / 自定义色）</div>
+        <div class="theme-grid" id="themeGrid"></div>
+        <div class="row" style="font-size:12px;">
+          <label>主色 <input type="color" id="colorPrimary" value="#0D8A82" /></label>
+          <label>强调色 <input type="color" id="colorAccent" value="#D97706" /></label>
+          <button id="btnResetColor" style="margin-left:auto;padding:4px 10px;font-size:12px;">恢复预设色</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="row" style="justify-content:space-between;">
+          <span class="panel-title">⏱ 各页停留时长</span>
+          <span class="dur-badge" id="totalDurBadge">总计 0.0s</span>
+        </div>
+        <div id="pageDurList" style="display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
+
+      <div class="panel">
+        <details>
+          <summary>🛠️ 高级 JSON 编辑 / 导入导出</summary>
+          <div style="display:flex;flex-direction:column;gap:7px;margin-top:8px;">
+            <textarea id="jsonEditor" spellcheck="false"></textarea>
+            <div class="row" style="justify-content:flex-end;">
+              <button id="btnDownloadJson" class="mini-btn">下载 JSON</button>
+              <button id="btnApplyJson" class="mini-btn primary">应用 JSON</button>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div class="status-box" id="statusBox">线上免安装版就绪：打开即可生成、预览并直接用浏览器导出高清 PNG 与视频。</div>
+    </aside>
+
+    <section class="preview-pane">
+      <div class="preview-stage">
+        <iframe id="previewFrame" src="./studio/template.html?embed=1&data=./presets/zhongwai-16-3x4.json"></iframe>
+      </div>
+      <div class="page-jump-bar" id="pageJumpBar">
+        <span>快捷跳页：</span>
+      </div>
+      <div class="timeline-bar">
+        <button id="btnPlay">播放</button>
+        <input type="range" id="scrubber" min="0" max="16" step="0.05" value="2" style="flex:1;" />
+        <span id="timeText" style="font-size:12px;font-variant-numeric:tabular-nums;width:96px;text-align:right;">0.0s / 16.0s</span>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- 可选：连接本机工作台弹窗 -->
+  <div class="modal-mask" id="localModal">
+    <div class="modal">
+      <div class="row" style="justify-content:space-between;">
+        <h3 style="font-size:15.5px;">🔗 连接本机桌面工作台（可选）</h3>
+        <button id="btnCloseLocal" class="mini-btn">关闭</button>
+      </div>
+      <div class="panel-sub">默认直接用浏览器原生导出即可。如果你本机运行着桌面版 Quick Cards Studio，可填写其地址与口令，将当前线上方案一键推送到本机用 FFmpeg 无损渲染 H.264 MP4。</div>
+      <label class="mini">本机或隧道工作台地址
+        <input type="text" id="localServerUrl" value="http://127.0.0.1:4173" />
+      </label>
+      <label class="mini">远程口令（本机 127.0.0.1 可留空）
+        <input type="password" id="localServerKey" placeholder="如 qcs2027" />
+      </label>
+      <div class="row" style="justify-content:flex-end;">
+        <button id="btnPushToLocal" class="primary">推送当前方案到本机并渲染</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { generateProjectFromScript, generateProjectWithLLM } from './studio/parser.mjs';
+    import { exportCurrentPagePng, exportAllPagesPng, recordProjectVideo } from './canvas-exporter.mjs';
+
+    let THEMES = {};
+    let BUILTIN_PRESETS = [];
+    let CURRENT = null;
+    let PLAYING = false;
+    let LAST_TS = 0;
+    let CUR_T = 2.2;
+
+    const frame = document.getElementById('previewFrame');
+    const statusBox = document.getElementById('statusBox');
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => { el.style.display = 'none'; }, 3500);
+    }
+
+    function getTotalDuration() {
+      return (CURRENT?.pages || []).reduce((a, p) => a + (Number(p.duration) || 3), 0);
+    }
+
+    function getPageStartTime(idx) {
+      let s = 0;
+      for (let i = 0; i < idx && i < (CURRENT?.pages || []).length; i++) {
+        s += Number(CURRENT.pages[i].duration) || 3;
+      }
+      return s;
+    }
+
+    function getDraftPayload() {
+      return {
+        title: document.getElementById('draftTitle').value.trim(),
+        script: document.getElementById('scriptInput').value,
+        aspect: document.getElementById('draftAspect').value,
+        targetDuration: Number(document.getElementById('draftDuration').value) || 18,
+        themeMode: document.getElementById('draftThemeMode').value,
+        ctaKeyword: document.getElementById('draftCta').value.trim(),
+      };
+    }
+
+    function getAiConfig() {
+      const apiKey = document.getElementById('aiApiKey').value.trim();
+      if (!apiKey) return null;
+      return {
+        provider: document.getElementById('aiProvider').value,
+        model: document.getElementById('aiModel').value.trim(),
+        baseUrl: document.getElementById('aiBaseUrl').value.trim(),
+        apiKey,
+      };
+    }
+
+    function syncFrame(timeOverride) {
+      if (!CURRENT) return;
+      const tot = getTotalDuration();
+      document.getElementById('scrubber').max = String(tot);
+      if (typeof timeOverride === 'number') CUR_T = Math.min(tot, Math.max(0, timeOverride));
+      document.getElementById('scrubber').value = String(CUR_T);
+      document.getElementById('timeText').textContent = `${CUR_T.toFixed(1)}s / ${tot.toFixed(1)}s`;
+      frame.contentWindow?.postMessage({ type: 'loadProject', data: CURRENT, themes: THEMES, time: CUR_T }, '*');
+      updateJumpButtons();
+    }
+
+    function updateJumpButtons() {
+      const bar = document.getElementById('pageJumpBar');
+      const pages = CURRENT?.pages || [];
+      let activeIdx = 0;
+      let cursor = 0;
+      for (let i = 0; i < pages.length; i++) {
+        const d = Number(pages[i].duration) || 3;
+        if (CUR_T >= cursor && CUR_T < cursor + d) { activeIdx = i; break; }
+        if (i === pages.length - 1) activeIdx = i;
+        cursor += d;
+      }
+      bar.innerHTML = '<span>快捷跳页：</span>';
+      pages.forEach((pg, idx) => {
+        const b = document.createElement('button');
+        b.className = `jump-btn ${idx === activeIdx ? 'active' : ''}`;
+        b.textContent = pg.pageLabel || `第${idx + 1}页`;
+        b.addEventListener('click', () => {
+          const st = getPageStartTime(idx);
+          const d = Number(pg.duration) || 3;
+          CUR_T = st + Math.max(0.5, d - 0.5);
+          document.getElementById('scrubber').value = String(CUR_T);
+          const tot = getTotalDuration();
+          document.getElementById('timeText').textContent = `${CUR_T.toFixed(1)}s / ${tot.toFixed(1)}s`;
+          frame.contentWindow?.postMessage({ type: 'seek', time: CUR_T }, '*');
+          updateJumpButtons();
+        });
+        bar.appendChild(b);
+      });
+    }
+
+    function refreshControls() {
+      if (!CURRENT) return;
+      const aspect = CURRENT.meta?.aspect || '3:4';
+      document.getElementById('btnAspect34').classList.toggle('primary', aspect === '3:4');
+      document.getElementById('btnAspect916').classList.toggle('primary', aspect === '9:16');
+
+      const themePreset = typeof CURRENT.meta?.theme === 'string'
+        ? CURRENT.meta.theme
+        : (CURRENT.meta?.theme?.preset || 'mint-academic');
+      const overrides = typeof CURRENT.meta?.theme === 'object' ? (CURRENT.meta.theme.overrides || {}) : {};
+      const tv = THEMES[themePreset]?.vars || {};
+      document.getElementById('colorPrimary').value = overrides.primary || tv.primary || '#0D8A82';
+      document.getElementById('colorAccent').value = overrides.accent || tv.accent || '#D97706';
+
+      document.querySelectorAll('.theme-chip').forEach(el => {
+        el.classList.toggle('active', el.dataset.theme === themePreset);
+      });
+
+      const tot = getTotalDuration();
+      const badge = document.getElementById('totalDurBadge');
+      badge.textContent = `总计 ${tot.toFixed(1)}s ${tot <= 20 ? '✓ ≤20s' : '⚠ 超20s'}`;
+      badge.classList.toggle('warn', tot > 20);
+
+      const durList = document.getElementById('pageDurList');
+      durList.innerHTML = '';
+      (CURRENT.pages || []).forEach((pg, idx) => {
+        const row = document.createElement('div');
+        row.className = 'page-dur-row';
+        row.innerHTML = `
+          <span>${pg.pageLabel || `第${idx + 1}页`}</span>
+          <input type="range" min="1.5" max="12" step="0.5" value="${pg.duration}" />
+          <span style="text-align:right;">${Number(pg.duration).toFixed(1)}s</span>
+        `;
+        const rng = row.querySelector('input');
+        const txt = row.querySelectorAll('span')[1];
+        rng.addEventListener('input', () => {
+          pg.duration = Number(rng.value);
+          txt.textContent = `${pg.duration.toFixed(1)}s`;
+          document.getElementById('jsonEditor').value = JSON.stringify(CURRENT, null, 2);
+          const nt = getTotalDuration();
+          badge.textContent = `总计 ${nt.toFixed(1)}s ${nt <= 20 ? '✓ ≤20s' : '⚠ 超20s'}`;
+          badge.classList.toggle('warn', nt > 20);
+          syncFrame();
+        });
+        durList.appendChild(row);
+      });
+
+      document.getElementById('jsonEditor').value = JSON.stringify(CURRENT, null, 2);
+      updateJumpButtons();
+    }
+
+    function getUserPresets() {
+      try { return JSON.parse(localStorage.getItem('qcs_user_presets') || '{}'); } catch { return {}; }
+    }
+
+    function refreshPresetDropdown() {
+      const sel = document.getElementById('presetSelect');
+      const userMap = getUserPresets();
+      const opts = BUILTIN_PRESETS.map(p => `<option value="builtin:${p.name}">[内置] ${p.title} (${p.aspect} · ${p.duration}s)</option>`);
+      Object.entries(userMap).forEach(([k, v]) => {
+        const d = (v.pages || []).reduce((a, pg) => a + (Number(pg.duration) || 3), 0).toFixed(1);
+        opts.push(`<option value="user:${k}">[本地] ${v.meta?.title || k} (${v.meta?.aspect || '3:4'} · ${d}s)</option>`);
+      });
+      sel.innerHTML = opts.join('');
+    }
+
+    async function loadPresetValue(val) {
+      if (val.startsWith('user:')) {
+        const key = val.slice(5);
+        const userMap = getUserPresets();
+        if (userMap[key]) {
+          CURRENT = userMap[key];
+          refreshControls();
+          syncFrame(Math.min(2.2, getTotalDuration() - 0.5));
+          statusBox.textContent = `已加载本地保存预设：${CURRENT.meta?.title || key}`;
+        }
+      } else {
+        const name = val.replace(/^builtin:/, '');
+        const r = await fetch(`./studio/presets/${encodeURIComponent(name)}.json`, { cache: 'no-store' });
+        CURRENT = await r.json();
+        refreshControls();
+        syncFrame(Math.min(2.2, getTotalDuration() - 0.5));
+        statusBox.textContent = `已加载内置预设：${CURRENT.meta?.title || name}`;
+      }
+    }
+
+    async function init() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('qcs_ai_cfg') || '{}');
+        if (saved.provider) document.getElementById('aiProvider').value = saved.provider;
+        if (saved.model) document.getElementById('aiModel').value = saved.model;
+        if (saved.baseUrl) document.getElementById('aiBaseUrl').value = saved.baseUrl;
+        if (saved.apiKey) document.getElementById('aiApiKey').value = saved.apiKey;
+      } catch {}
+
+      const [tResp, idxResp] = await Promise.all([
+        fetch('./studio/themes.json', { cache: 'no-store' }),
+        fetch('./studio/presets/index.json', { cache: 'no-store' }),
+      ]);
+      THEMES = await tResp.json();
+      const idxData = await idxResp.json();
+      BUILTIN_PRESETS = idxData.presets || [];
+
+      const modeSel = document.getElementById('draftThemeMode');
+      const tGrid = document.getElementById('themeGrid');
+      tGrid.innerHTML = '';
+      Object.entries(THEMES).forEach(([key, val]) => {
+        const opt = document.createElement('option');
+        opt.value = key;
+        opt.textContent = val.name;
+        modeSel.appendChild(opt);
+
+        const chip = document.createElement('div');
+        chip.className = 'theme-chip';
+        chip.dataset.theme = key;
+        chip.innerHTML = `
+          <div class="swatch-row">${val.swatch.map(c => `<span class="swatch" style="background:${c}"></span>`).join('')}</div>
+          <div class="theme-name">${val.name}</div>
+        `;
+        chip.addEventListener('click', () => {
+          if (!CURRENT) return;
+          CURRENT.meta.theme = key;
+          refreshControls();
+          syncFrame();
+        });
+        tGrid.appendChild(chip);
+      });
+
+      refreshPresetDropdown();
+      document.getElementById('presetSelect').addEventListener('change', (e) => loadPresetValue(e.target.value));
+
+      const defaultResp = await fetch(`./studio/presets/${BUILTIN_PRESETS[0]?.name || 'zhongwai-16-3x4'}.json`, { cache: 'no-store' });
+      CURRENT = await defaultResp.json();
+      frame.addEventListener('load', () => {
+        refreshControls();
+        syncFrame(Math.min(2.2, getTotalDuration() - 0.5));
+      });
+    }
+
+    // 示例文案
+    document.getElementById('btnDemoAi').addEventListener('click', () => {
+      document.getElementById('draftTitle').value = '2027必装8大AI效率神器';
+      document.getElementById('draftThemeMode').value = 'auto';
+      document.getElementById('draftDuration').value = '18';
+      document.getElementById('scriptInput').value = `1. Cursor：AI代码编辑器，支持全仓库语义补全与一键重构，编程效率翻倍。免费版可用，适合开发者与技术新手。\n2. NotebookLM：谷歌免费AI笔记本，上传PDF自动生成播客与思维导图，研究学习神器。适合大学生与研究员。\n3. DeepSeek：国产开源强推理大模型，代码与长文本极强，API成本低至1元档。适合高性价比办公。\n4. Perplexity：实时联网AI搜索引擎，每个答案都附带来源链接，信息核验首选。适合查资料写报告。\n5. Gamma：输入一句话自动生成高颜值PPT，支持一键导出。免费版够用，适合职场汇报。\n6. 剪映AI：内置自动字幕、智能去气口与画面包装，短视频剪辑效率翻倍。适合自媒体创作者。\n7. Claude：长文写作与逻辑分析顶尖，文案润色质感自然。适合内容创作与产品经理。\n8. Raycast：Mac效率启动器，集成AI对话与插件生态，开源插件丰富。适合重度键盘党。\n\n评论区打出 AI神器，我把全套工具导航发给你！`;
+    });
+
+    document.getElementById('btnDemoEdu').addEventListener('click', () => {
+      document.getElementById('draftTitle').value = '16所中外合办全景速查';
+      document.getElementById('draftThemeMode').value = 'auto';
+      document.getElementById('draftDuration').value = '16';
+      document.getElementById('scriptInput').value = `第一梯队 冲刺985档\n第1所，上海纽约大学。首所中美合办，美式通识小班。A档过特控线录，四年总学费86万。适合综合突出尖子生。\n第2所，昆山杜克大学。合作方全美前十杜克，90%申海外研，校测1分抵4分。四年总学费84万。适合科研兴趣浓学生。\n第3所，香港中文大学（深圳）。广东11年最高分，腾讯华为大疆校招，综评名额多门槛低。一年学费16.2万。上海约575分。\n第4所，香港科技大学（广州）。招生红利期，全热门新工科AI芯片新能源，英语单科≥120。一年学费5-10万。\n第5所，香港城市大学（东莞）。硬件新，奖学金最高160万。一年学费11.5万。上海563分。\n第二梯队 211分段双证\n第6所，宁波诺丁汉大学。首所独立法人，具保研资格，常拿牛剑offer。一年学费11万。上海541分。\n评论区打出 中外合办，领最新清单！`;
+    });
+
+    document.getElementById('btnClearScript').addEventListener('click', () => {
+      document.getElementById('draftTitle').value = '';
+      document.getElementById('scriptInput').value = '';
+      document.getElementById('draftCta').value = '';
+    });
+
+    // 保存可选 AI Key
+    ['aiProvider', 'aiModel', 'aiBaseUrl', 'aiApiKey'].forEach(id => {
+      document.getElementById(id).addEventListener('change', () => {
+        localStorage.setItem('qcs_ai_cfg', JSON.stringify({
+          provider: document.getElementById('aiProvider').value,
+          model: document.getElementById('aiModel').value.trim(),
+          baseUrl: document.getElementById('aiBaseUrl').value.trim(),
+          apiKey: document.getElementById('aiApiKey').value.trim(),
+        }));
+      });
+    });
+
+    // 纯前端一键自动生成
+    document.getElementById('btnGenerate').addEventListener('click', async () => {
+      const payload = getDraftPayload();
+      if (!payload.script.trim()) {
+        showToast('请先粘贴文案内容');
+        return;
+      }
+      const btn = document.getElementById('btnGenerate');
+      btn.textContent = '正在生成...';
+      btn.disabled = true;
+      try {
+        const aiCfg = getAiConfig();
+        const res = aiCfg
+          ? await generateProjectWithLLM(payload, aiCfg)
+          : generateProjectFromScript(payload);
+        CURRENT = res.data;
+        refreshControls();
+        syncFrame(Math.min(2.0, getTotalDuration() - 0.4));
+        const eng = res.engine === 'local' ? '浏览器本地智能引擎' : res.engine;
+        statusBox.textContent = `✓ 已生成 ${res.cardCount} 张卡片 / ${res.pageCount} 页 / ${res.totalDuration}s | 主题：${res.themeName} | ${eng}`;
+        showToast(`✨ 生成成功：${res.cardCount} 张卡 · 自动配色「${res.themeName}」`);
+      } catch (e) {
+        statusBox.textContent = `生成失败：${e.message}`;
+        showToast(`生成失败：${e.message}`);
+      } finally {
+        btn.textContent = '✨ 一键自动生成';
+        btn.disabled = false;
+      }
+    });
+
+    // 复制 AI 接管口令
+    document.getElementById('btnCopyPrompt').addEventListener('click', async () => {
+      const d = getDraftPayload();
+      const prompt = `请使用 quick-cards-video 技能接管以下文案生成 ${d.aspect} / ${d.targetDuration}s 的速查卡片视频：\n标题：${d.title || '（请根据文案拟定）'}\n配色策略：${d.themeMode}\n文案：\n${d.script || '（请补充）'}`;
+      try {
+        await navigator.clipboard.writeText(prompt);
+        showToast('✓ 已复制接管口令，粘贴给桌面端 AI 即可！');
+      } catch {
+        window.prompt('请复制以下口令：', prompt);
+      }
+    });
+
+    // 保存到本地浏览器预设
+    document.getElementById('btnSaveLocal').addEventListener('click', () => {
+      if (!CURRENT) return;
+      const map = getUserPresets();
+      const key = (CURRENT.meta?.title || 'custom').replace(/[\\/:*?"<>|\s]+/g, '_');
+      map[key] = CURRENT;
+      localStorage.setItem('qcs_user_presets', JSON.stringify(map));
+      refreshPresetDropdown();
+      showToast(`✓ 已保存到浏览器本地预设：${key}`);
+    });
+
+    // 导出本页 PNG / 全部 PNG / 原生视频
+    document.getElementById('btnExportPagePng').addEventListener('click', async () => {
+      if (!CURRENT) return;
+      try {
+        const name = await exportCurrentPagePng(CURRENT, THEMES, CUR_T);
+        statusBox.textContent = `✓ 已导出高清 PNG：${name}`;
+        showToast(`🖼️ 已导出：${name}`);
+      } catch (e) {
+        showToast(`导出失败：${e.message}`);
+      }
+    });
+
+    document.getElementById('btnExportAllPng').addEventListener('click', async () => {
+      if (!CURRENT) return;
+      try {
+        const count = await exportAllPagesPng(CURRENT, THEMES);
+        statusBox.textContent = `✓ 已连续导出全部 ${count} 页高清 PNG！`;
+        showToast(`📑 已导出全部 ${count} 页 PNG`);
+      } catch (e) {
+        showToast(`导出失败：${e.message}`);
+      }
+    });
+
+    document.getElementById('btnRecordVideo').addEventListener('click', async () => {
+      if (!CURRENT) return;
+      const btn = document.getElementById('btnRecordVideo');
+      btn.disabled = true;
+      btn.textContent = '录制中 0%';
+      statusBox.textContent = '正在用浏览器原生 Canvas 2D + MediaRecorder 录制高清视频，请勿切换标签页...';
+      try {
+        const res = await recordProjectVideo(CURRENT, THEMES, (pct, t, tot) => {
+          btn.textContent = `录制中 ${pct}%`;
+          statusBox.textContent = `录制进度：${pct}%（${t.toFixed(1)}s / ${tot.toFixed(1)}s）`;
+        });
+        statusBox.textContent = `✓ 视频导出完成：${res.filename}（${res.sizeMb} MB）`;
+        showToast(`🎬 已下载视频：${res.filename}`);
+      } catch (e) {
+        statusBox.textContent = `视频录制失败：${e.message}`;
+        showToast(`录制失败：${e.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🎬 导出高清视频';
+      }
+    });
+
+    // 连接本机工作台弹窗
+    document.getElementById('btnLinkLocal').addEventListener('click', () => {
+      document.getElementById('localModal').classList.add('open');
+    });
+    document.getElementById('btnCloseLocal').addEventListener('click', () => {
+      document.getElementById('localModal').classList.remove('open');
+    });
+    document.getElementById('btnPushToLocal').addEventListener('click', async () => {
+      const base = document.getElementById('localServerUrl').value.trim().replace(/\/+$/, '');
+      const key = document.getElementById('localServerKey').value.trim();
+      const headers = { 'Content-Type': 'application/json' };
+      if (key) headers.Authorization = `Bearer ${key}`;
+      try {
+        const r = await fetch(`${base}/api/agent/execute`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ tool: 'cards_apply_project', args: { data: CURRENT, note: '来自 GitHub Pages 线上工作台同步' } }),
+        });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        showToast('✓ 已推送到本机工作台！正在触发 FFmpeg 渲染...');
+        await fetch(`${base}/api/agent/execute`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ tool: 'cards_render_mp4', args: { wait: false } }),
+        });
+        document.getElementById('localModal').classList.remove('open');
+      } catch (e) {
+        showToast(`连接失败（请确认本机已启动工作台）：${e.message}`);
+      }
+    });
+
+    // 画幅/配色/JSON
+    document.getElementById('btnAspect34').addEventListener('click', () => {
+      if (!CURRENT) return;
+      CURRENT.meta.aspect = '3:4'; CURRENT.meta.width = 1080; CURRENT.meta.height = 1440;
+      refreshControls(); syncFrame();
+    });
+    document.getElementById('btnAspect916').addEventListener('click', () => {
+      if (!CURRENT) return;
+      CURRENT.meta.aspect = '9:16'; CURRENT.meta.width = 1080; CURRENT.meta.height = 1920;
+      refreshControls(); syncFrame();
+    });
+    function setCustomColor() {
+      if (!CURRENT) return;
+      const preset = typeof CURRENT.meta.theme === 'string' ? CURRENT.meta.theme : (CURRENT.meta.theme?.preset || 'mint-academic');
+      const primary = document.getElementById('colorPrimary').value;
+      const accent = document.getElementById('colorAccent').value;
+      CURRENT.meta.theme = {
+        preset,
+        overrides: { primary, primaryDeep: primary, primaryInk: primary, primarySoftInk: primary, darkCardFrom: primary, accent },
+      };
+      document.getElementById('jsonEditor').value = JSON.stringify(CURRENT, null, 2);
+      syncFrame();
+    }
+    document.getElementById('colorPrimary').addEventListener('input', setCustomColor);
+    document.getElementById('colorAccent').addEventListener('input', setCustomColor);
+    document.getElementById('btnResetColor').addEventListener('click', () => {
+      if (!CURRENT) return;
+      CURRENT.meta.theme = typeof CURRENT.meta.theme === 'string' ? CURRENT.meta.theme : (CURRENT.meta.theme?.preset || 'mint-academic');
+      refreshControls(); syncFrame();
+    });
+    document.getElementById('btnApplyJson').addEventListener('click', () => {
+      try {
+        CURRENT = JSON.parse(document.getElementById('jsonEditor').value);
+        refreshControls(); syncFrame();
+        statusBox.textContent = 'JSON 已应用并刷新预览。';
+      } catch (e) {
+        statusBox.textContent = `JSON 语法错误：${e.message}`;
+      }
+    });
+    document.getElementById('btnDownloadJson').addEventListener('click', () => {
+      if (!CURRENT) return;
+      const blob = new Blob([JSON.stringify(CURRENT, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${(CURRENT.meta?.title || 'quick-cards').replace(/[\\/:*?"<>|\s]+/g, '_')}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // 时间轴播放
+    document.getElementById('scrubber').addEventListener('input', (e) => {
+      CUR_T = Number(e.target.value);
+      const tot = getTotalDuration();
+      document.getElementById('timeText').textContent = `${CUR_T.toFixed(1)}s / ${tot.toFixed(1)}s`;
+      frame.contentWindow?.postMessage({ type: 'seek', time: CUR_T }, '*');
+      updateJumpButtons();
+    });
+    function tick(ts) {
+      if (!PLAYING) return;
+      const tot = getTotalDuration();
+      if (LAST_TS) {
+        CUR_T += (ts - LAST_TS) / 1000;
+        if (CUR_T > tot) CUR_T = 0;
+        document.getElementById('scrubber').value = String(CUR_T);
+        document.getElementById('timeText').textContent = `${CUR_T.toFixed(1)}s / ${tot.toFixed(1)}s`;
+        frame.contentWindow?.postMessage({ type: 'seek', time: CUR_T }, '*');
+        updateJumpButtons();
+      }
+      LAST_TS = ts;
+      requestAnimationFrame(tick);
+    }
+    document.getElementById('btnPlay').addEventListener('click', (e) => {
+      PLAYING = !PLAYING;
+      e.target.textContent = PLAYING ? '暂停' : '播放';
+      LAST_TS = 0;
+      if (PLAYING) requestAnimationFrame(tick);
+    });
+
+    init();
+  </script>
+</body>
+</html>

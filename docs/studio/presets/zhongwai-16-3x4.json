@@ -1,0 +1,311 @@
+{
+  "meta": {
+    "aspect": "3:4",
+    "width": 1080,
+    "height": 1440,
+    "fps": 30,
+    "theme": "mint-academic",
+    "title": "16所中外合办 全景速查",
+    "legend": "对照26年真实录取数据 · 从高分到低分",
+    "legendTeal": "青绿 = 核心亮点/通道",
+    "legendAmber": "橙金 ★ = 门槛/捡漏王牌",
+    "footer": "口径：依据2026年真实录取数据整理，按分数门槛从高到低分为4大梯队；前11所为计划内统招独立法人中外合办（国内+国外双证），后5所为教育部备案计划外4+0/3+0项目（海外学位证）；16所均支持留服认证，以2027年官方发布为准。",
+    "outputFile": "16所中外合办全景速查_3x4_16s.mp4"
+  },
+  "pages": [
+    {
+      "id": "page01",
+      "pageLabel": "01 / 04",
+      "eyebrow": "第一梯队 · 冲刺 985 档（5所）",
+      "duration": 4.0,
+      "layout": "grid-2x3",
+      "stagger": 0.16,
+      "cardEnterDuration": 0.26,
+      "exitDuration": 0.24,
+      "cards": [
+        {
+          "num": "01",
+          "name": "上海纽约大学",
+          "badges": [
+            { "text": "4年86万", "style": "primary" },
+            { "text": "综评A/B档", "style": "secondary" }
+          ],
+          "teal": "首所中美合办·美式通识小班",
+          "amber": "★ A档过特控线录",
+          "body": "B档综合择优，上海约尾985~头211；适合综合突出、走美式路线尖子生。",
+          "order": 0
+        },
+        {
+          "num": "02",
+          "name": "昆山杜克大学",
+          "badges": [
+            { "text": "4年84万", "style": "primary" },
+            { "text": "校测1抵4", "style": "secondary" }
+          ],
+          "teal": "美TOP10杜克本部师资·偏科研",
+          "amber": "★ 90%申海外研",
+          "body": "综评高考60%+校测40%，头211~强一本；适合科研兴趣浓、冲刺美校硕博。",
+          "order": 1
+        },
+        {
+          "num": "03",
+          "name": "香港中文大学\n（深圳）",
+          "badges": [
+            { "text": "年16.2万", "style": "primary" },
+            { "text": "沪约575分", "style": "secondary" }
+          ],
+          "teal": "广东11年最高分·腾讯华为大疆校招",
+          "amber": "★ 综评名额多门槛低",
+          "body": "4年64.8万，深圳大学城；适合大湾区就业或申请香港硕士家庭。",
+          "order": 2
+        },
+        {
+          "num": "04",
+          "name": "香港科技大学\n（广州）",
+          "badges": [
+            { "text": "年5-10万", "style": "primary" },
+            { "text": "英语≥120", "style": "secondary" }
+          ],
+          "teal": "AI·数据科学·芯片·新能源新工科",
+          "amber": "★ 招生红利期",
+          "body": "4年20-40万，参考高考总分；适合英语扎实、学前沿工科扎根大湾区。",
+          "order": 3
+        },
+        {
+          "num": "05",
+          "name": "香港城市大学\n（东莞）",
+          "badges": [
+            { "text": "年11.5万", "style": "primary" },
+            { "text": "沪563分", "style": "secondary" }
+          ],
+          "teal": "计算机·智能制造·材料·能源",
+          "amber": "★ 奖学金最高160万",
+          "body": "24年首届入学、硬件新，4年46万；适合高分工科方向、无冷门专业。",
+          "order": 4
+        }
+      ],
+      "tipCard": {
+        "order": 5,
+        "tag": "梯队速览",
+        "title": "第一梯队 · 冲刺 985 档",
+        "points": [
+          { "label": "录取门槛", "value": "头部 211 ~ 尾部 985，尖子生优先" },
+          { "label": "降分机会", "value": "上纽/昆杜/港中深均设综评通道" },
+          { "label": "学费区间", "value": "四年 20–86 万（港科广高性价比）" },
+          { "label": "核心优势", "value": "国内拿双证，海外升学含金量拉满" }
+        ]
+      }
+    },
+    {
+      "id": "page02",
+      "pageLabel": "02 / 04",
+      "eyebrow": "第二梯队 · 稳进 211 档（4所）",
+      "duration": 4.0,
+      "layout": "grid-2x2-banner",
+      "stagger": 0.16,
+      "cardEnterDuration": 0.26,
+      "exitDuration": 0.24,
+      "cards": [
+        {
+          "num": "06",
+          "name": "宁波诺丁汉大学",
+          "badges": [
+            { "text": "年11万", "style": "primary" },
+            { "text": "沪541分", "style": "secondary" }
+          ],
+          "teal": "首所独立法人·纯英式·具保研资格",
+          "amber": "★ 河北位次涨3.7万",
+          "body": "常获牛津剑桥Offer，可保研同济上交；4年44万，浙江线仅次浙大。",
+          "order": 0
+        },
+        {
+          "num": "07",
+          "name": "西交利物浦大学",
+          "badges": [
+            { "text": "年9.9万", "style": "primary" },
+            { "text": "沪540分", "style": "secondary" }
+          ],
+          "teal": "规模最大·53专业覆工/计/商/传",
+          "amber": "★ 93%百强·47%前十",
+          "body": "4年近40万，一只脚踏进英国G5；适合未定专业、211分段申英研。",
+          "order": 1
+        },
+        {
+          "num": "08",
+          "name": "北师港浸大",
+          "badges": [
+            { "text": "年11万", "style": "primary" },
+            { "text": "沪523分", "style": "secondary" }
+          ],
+          "teal": "首所内地与香港合办·传媒亚洲靠前",
+          "amber": "★ 广东631综评降分",
+          "body": "大湾区校区，毕业可申香港工签；适合传媒/商科、湾区及香港就业。",
+          "order": 2
+        },
+        {
+          "num": "09",
+          "name": "广东以色列\n理工学院",
+          "badges": [
+            { "text": "年10.5万", "style": "primary" },
+            { "text": "沪525分", "style": "secondary" }
+          ],
+          "teal": "唯一硬核理工·材料/化学/生物/能源",
+          "amber": "★ 98%进世界百强",
+          "body": "4年42万，学业压力大、理科弱慎选；适合热爱科研、动手强深造。",
+          "order": 3
+        }
+      ],
+      "banner": {
+        "order": 4,
+        "tag": "老牌双证总结",
+        "title": "211 分段参考：上海 26 年裸分 523 ~ 541 分",
+        "items": [
+          { "school": "宁波诺丁汉", "score": "541", "note": "保研+申英双强", "pct": 100 },
+          { "school": "西交利物浦", "score": "540", "note": "规模最大53专业", "pct": 97 },
+          { "school": "广东以色列", "score": "525", "note": "98%进世界百强", "pct": 60 },
+          { "school": "北师港浸大", "score": "523", "note": "传媒王牌·港工签", "pct": 55 }
+        ],
+        "desc": "四所均为老牌独立法人中外合办，毕业拿国内外双证；年学费 9.9–11 万，海外名校申研认可度高。"
+      }
+    },
+    {
+      "id": "page03",
+      "pageLabel": "03 / 04",
+      "eyebrow": "第三梯队 · 特控线捡漏档（2所）+ 分界提醒",
+      "duration": 4.0,
+      "layout": "tier3-special",
+      "stagger": 0.20,
+      "cardEnterDuration": 0.26,
+      "exitDuration": 0.24,
+      "cards": [
+        {
+          "num": "10",
+          "name": "温州肯恩大学",
+          "badges": [
+            { "text": "年6.8万", "style": "primary" },
+            { "text": "沪516分", "style": "secondary" }
+          ],
+          "teal": "纯美式教育·全英文授课·高性价比",
+          "amber": "★ 特控线上下可冲",
+          "body": "温州本地头部院校，上海本科批裸分可报；适合预算有限、想读美式本科。",
+          "order": 0
+        },
+        {
+          "num": "11",
+          "name": "深圳北理\n莫斯科大学",
+          "badges": [
+            { "text": "年5-7万", "style": "primary" },
+            { "text": "特控线捡漏", "style": "secondary" }
+          ],
+          "teal": "综评覆盖多省·初审宽松·工科方向",
+          "amber": "★ 单学籍5万/双学籍7万",
+          "body": "4年20-28万，分数门槛友好；适合特控边缘、愿学俄语拿中外双学位。",
+          "order": 1
+        }
+      ],
+      "dividerCard": {
+        "order": 2,
+        "badge": "★ 关键分界线",
+        "title": "前 11 所均属计划内统招 · 独立法人中外合办",
+        "cols": [
+          { "label": "报考通道", "value": "统招志愿 / 综评", "sub": "纳入国家招生计划，拥有国内学籍" },
+          { "label": "毕业证书", "value": "国内 + 国外双证", "sub": "国内毕业/学位证 + 外方学位证" },
+          { "label": "权威认证", "value": "留服认证 · 认可", "sub": "考公考研、落户、申研全畅通" }
+        ]
+      },
+      "ladderCard": {
+        "order": 3,
+        "title": "前 3 梯队上海 26 年最低裸分阶梯（参考）",
+        "unit": "注：上纽、昆杜、港科广、深北莫主要参考综评/总分要求，未列单一口径裸分",
+        "rows": [
+          { "name": "香港中文大学（深圳）", "score": "≈575", "tier": "一梯队", "pct": 98 },
+          { "name": "香港城市大学（东莞）", "score": "563", "tier": "一梯队", "pct": 82 },
+          { "name": "宁波诺丁汉大学", "score": "541", "tier": "二梯队", "pct": 54 },
+          { "name": "西交利物浦大学", "score": "540", "tier": "二梯队", "pct": 52 },
+          { "name": "广东以色列理工学院", "score": "525", "tier": "二梯队", "pct": 33 },
+          { "name": "北师港浸大（UIC）", "score": "523", "tier": "二梯队", "pct": 30 },
+          { "name": "温州肯恩大学", "score": "516", "tier": "三梯队", "pct": 20 }
+        ]
+      }
+    },
+    {
+      "id": "page04",
+      "pageLabel": "04 / 04",
+      "eyebrow": "第四梯队 · 本科线 4+0 / 3+0（5所 · 计划外）",
+      "duration": 4.0,
+      "layout": "grid-2x3",
+      "stagger": 0.16,
+      "cardEnterDuration": 0.26,
+      "exitDuration": 0,
+      "cards": [
+        {
+          "num": "12",
+          "name": "上海大学\n悉尼工商学院 4+0",
+          "badges": [
+            { "text": "年6.9万", "style": "primary" },
+            { "text": "QS87", "style": "secondary" }
+          ],
+          "teal": "计划外标杆·悉尼科大UTS\n获 AACSB 商科认证",
+          "amber": "★ 高考前自招·有捡漏",
+          "body": "上大嘉定校区，3个商科专业，本科线可报；高分保底弃录常有捡漏。",
+          "order": 0
+        },
+        {
+          "num": "13",
+          "name": "上海理工大学\n中英国际学院 4+0",
+          "badges": [
+            { "text": "年10万", "style": "primary" },
+            { "text": "本科线可报", "style": "secondary" }
+          ],
+          "teal": "市区黄金地段·临近淮海中路\n步行可达上海图书馆",
+          "amber": "★ 招生体量大·工商全覆",
+          "body": "校内就读，专业选择广；适合想在上海读书、本科线附近考生。",
+          "order": 1
+        },
+        {
+          "num": "14",
+          "name": "北京理工大学\n电子工程 3+0",
+          "badges": [
+            { "text": "3年31万", "style": "primary" },
+            { "text": "985校内", "style": "secondary" }
+          ],
+          "teal": "985名校北理工主办·良乡校区\n电子工程热门方向",
+          "amber": "★ 少见3年拿本科文凭",
+          "body": "就业面广，本科线上可报；适合数理基础好、意向电子工程方向。",
+          "order": 2
+        },
+        {
+          "num": "15",
+          "name": "中央财经大学 4+0",
+          "badges": [
+            { "text": "年13万", "style": "primary" },
+            { "text": "两财一贸", "style": "secondary" }
+          ],
+          "teal": "财经顶尖211·王牌商科·校友雄厚",
+          "amber": "★ 对比统招性价比不错",
+          "body": "统招商科学费同档；适合本科线上、想学金融商科、看重央财圈层。",
+          "order": 3
+        },
+        {
+          "num": "16",
+          "name": "沈阳师范大学 4+0",
+          "badges": [
+            { "text": "年5万", "style": "primary" },
+            { "text": "最低门槛", "style": "secondary" }
+          ],
+          "teal": "计划外门槛最低·开设3专业\n高考生/国际生均可报",
+          "amber": "★ 普通家庭轻松捡漏",
+          "body": "四年不出国拿海外学位；适合预算有限、追求正规留服认证本科。",
+          "order": 4
+        }
+      ],
+      "ctaCard": {
+        "order": 5,
+        "badge": "★ 27 届高考生家长专属",
+        "title": "评论区打出\n「中外合办」",
+        "desc": "免费领取 16 所最新院校清单与完整报考资料，帮你对照分数精准把关！",
+        "sub": "教育部备案 · 毕业拿海外学位证 · 留服可认证"
+      }
+    }
+  ]
+}

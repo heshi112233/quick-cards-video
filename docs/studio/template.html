@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, initial-scale=1.0" />
+  <title>Quick Cards Studio 渲染画布</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    
+
+    :root {
+      --bg-top: #F6FCFC;
+      --bg-mid: #E8F6F5;
+      --bg-bot: #D7EEEE;
+      --card-bg: #FFFFFF;
+      --card-border: rgba(13, 138, 130, 0.16);
+      --card-shadow: 0 8px 22px rgba(15, 76, 82, 0.065);
+      --primary: #0D8A82;
+      --primary-deep: #107E77;
+      --primary-ink: #175955;
+      --primary-soft-bg: #E3F5F3;
+      --primary-soft-ink: #0C6F69;
+      --accent: #D97706;
+      --accent-soft-bg: #FEF3C7;
+      --accent-border: rgba(217, 119, 6, 0.24);
+      --dark-card-from: #0E7C75;
+      --dark-card-to: #115E59;
+      --dark-card-sub: #D7F5F2;
+      --dark-card-badge-bg: #FDE68A;
+      --dark-card-badge-ink: #92400E;
+      --title-ink: #0F172A;
+      --body-ink: #263238;
+      --muted-ink: #5A7476;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      overflow: hidden;
+      background: var(--bg-mid);
+      font-family: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+      color: var(--title-ink);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body.aspect-3x4 {
+      width: 1080px;
+      height: 1440px;
+    }
+
+    body.aspect-9x16 {
+      width: 1080px;
+      height: 1920px;
+    }
+
+    body.preview-mode {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0F171A;
+      overflow: hidden;
+    }
+
+    .stage-wrap {
+      position: relative;
+      transform-origin: center center;
+      flex-shrink: 0;
+    }
+
+    .canvas {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
+      overflow: hidden;
+    }
+
+    body.aspect-9x16 .stage-wrap,
+    body.aspect-9x16 .canvas {
+      width: 1080px;
+      height: 1920px;
+    }
+    body.aspect-9x16 .canvas {
+      padding: 62px 48px 46px 48px;
+    }
+
+    body.aspect-3x4 .stage-wrap,
+    body.aspect-3x4 .canvas {
+      width: 1080px;
+      height: 1440px;
+    }
+    body.aspect-3x4 .canvas {
+      padding: 36px 40px 28px 40px;
+    }
+
+    /* 背景微光装饰 */
+    .canvas::before {
+      content: "";
+      position: absolute;
+      right: -130px;
+      top: -130px;
+      width: 460px;
+      height: 460px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--primary) 0%, rgba(255,255,255,0) 70%);
+      opacity: 0.08;
+      pointer-events: none;
+    }
+
+    .canvas::after {
+      content: "";
+      position: absolute;
+      left: -150px;
+      bottom: -150px;
+      width: 500px;
+      height: 500px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--primary) 0%, rgba(255,255,255,0) 70%);
+      opacity: 0.09;
+      pointer-events: none;
+    }
+
+    /* 顶部固定区 */
+    .header {
+      position: relative;
+      z-index: 2;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+    body.aspect-9x16 .header { height: 226px; }
+    body.aspect-3x4 .header { height: 158px; }
+
+    .eyebrow-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    body.aspect-9x16 .eyebrow-row { margin-bottom: 12px; }
+    body.aspect-3x4 .eyebrow-row { margin-bottom: 8px; }
+
+    .eyebrow {
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    body.aspect-9x16 .eyebrow { font-size: 25px; }
+    body.aspect-3x4 .eyebrow { font-size: 22px; }
+
+    .page-indicator {
+      font-weight: 800;
+      color: var(--primary-ink);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 1px;
+      flex-shrink: 0;
+    }
+    body.aspect-9x16 .page-indicator { font-size: 32px; }
+    body.aspect-3x4 .page-indicator { font-size: 26px; }
+
+    .main-title {
+      font-weight: 900;
+      color: var(--title-ink);
+      letter-spacing: -0.6px;
+      line-height: 1.12;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    body.aspect-9x16 .main-title { font-size: 62px; margin-bottom: 22px; }
+    body.aspect-3x4 .main-title { font-size: 50px; margin-bottom: 14px; }
+
+    .header-divider {
+      width: 100%;
+      height: 2px;
+      background: var(--primary);
+      opacity: 0.24;
+    }
+    body.aspect-9x16 .header-divider { margin-bottom: 14px; }
+    body.aspect-3x4 .header-divider { margin-bottom: 10px; }
+
+    .legend {
+      font-weight: 500;
+      color: var(--muted-ink);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+    body.aspect-9x16 .legend { font-size: 20.5px; }
+    body.aspect-3x4 .legend { font-size: 18.5px; }
+
+    .legend .sep { opacity: 0.45; }
+    .legend .c-teal { color: var(--primary); font-weight: 700; }
+    .legend .c-amber { color: var(--accent); font-weight: 700; }
+
+    /* 中部主体区 */
+    .body-area {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    body.aspect-9x16 .body-area { padding: 12px 0 18px 0; }
+    body.aspect-3x4 .body-area { padding: 8px 0 12px 0; }
+
+    .page-layer {
+      position: absolute;
+      display: none;
+      flex-direction: column;
+    }
+    body.aspect-9x16 .page-layer { inset: 12px 0 18px 0; }
+    body.aspect-3x4 .page-layer { inset: 8px 0 12px 0; }
+    .page-layer.active { display: flex; }
+
+    /* 5 大布局容器 */
+    .grid-2x3 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      height: 100%;
+      width: 100%;
+    }
+    body.aspect-9x16 .grid-2x3 { gap: 22px; }
+    body.aspect-3x4 .grid-2x3 { gap: 16px 18px; }
+
+    .grid-2x4 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(4, minmax(0, 1fr));
+      height: 100%;
+      width: 100%;
+    }
+    body.aspect-9x16 .grid-2x4 { gap: 16px 20px; }
+    body.aspect-3x4 .grid-2x4 { gap: 12px 18px; }
+
+    .grid-2x2-banner {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+    }
+    body.aspect-9x16 .grid-2x2-banner { gap: 24px; }
+    body.aspect-3x4 .grid-2x2-banner { gap: 18px; }
+
+    .grid-2x2-top {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      flex: 1;
+      min-height: 0;
+    }
+    body.aspect-9x16 .grid-2x2-top { gap: 22px; }
+    body.aspect-3x4 .grid-2x2-top { gap: 16px 18px; }
+
+    .tier3-special {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+    }
+    body.aspect-9x16 .tier3-special { gap: 24px; }
+    body.aspect-3x4 .tier3-special { gap: 16px; }
+
+    .tier3-top {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      flex-shrink: 0;
+    }
+    body.aspect-9x16 .tier3-top { gap: 22px; height: 410px; }
+    body.aspect-3x4 .tier3-top { gap: 18px; height: 318px; }
+
+    .tier1-overview {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+    }
+    body.aspect-9x16 .tier1-overview { gap: 24px; }
+    body.aspect-3x4 .tier1-overview { gap: 16px; }
+
+    .tier1-top {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      flex-shrink: 0;
+    }
+    body.aspect-9x16 .tier1-top { gap: 22px; height: 430px; }
+    body.aspect-3x4 .tier1-top { gap: 18px; height: 330px; }
+
+    /* 通用院校卡片 */
+    .card {
+      background: var(--card-bg);
+      border: 1.5px solid var(--card-border);
+      border-radius: 18px;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      will-change: transform, opacity;
+      overflow: hidden;
+    }
+    body.aspect-9x16 .card { padding: 26px 24px 24px 24px; border-radius: 20px; }
+    body.aspect-3x4 .card { padding: 20px 20px 18px 20px; }
+
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    body.aspect-9x16 .card-head { margin-bottom: 16px; }
+    body.aspect-3x4 .card-head { margin-bottom: 12px; }
+
+    .card-title-group {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .card-num {
+      font-weight: 900;
+      color: var(--primary);
+      line-height: 1.16;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    body.aspect-9x16 .card-num { font-size: 31px; }
+    body.aspect-3x4 .card-num { font-size: 27px; }
+
+    .card-name {
+      font-weight: 800;
+      color: var(--title-ink);
+      line-height: 1.24;
+      white-space: pre-line;
+      word-break: normal;
+      overflow-wrap: break-word;
+    }
+    body.aspect-9x16 .card-name { font-size: 29px; }
+    body.aspect-9x16 .card-name.long-name { font-size: 26px; }
+    body.aspect-9x16 .card-name.xlong-name { font-size: 24px; }
+
+    body.aspect-3x4 .card-name { font-size: 26px; }
+    body.aspect-3x4 .card-name.long-name { font-size: 23.5px; }
+    body.aspect-3x4 .card-name.xlong-name { font-size: 22px; }
+
+    .badge-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+      flex-shrink: 0;
+      padding-top: 1px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      font-weight: 700;
+      line-height: 1.1;
+      white-space: nowrap;
+      letter-spacing: 0.1px;
+    }
+    body.aspect-9x16 .pill { padding: 5px 12px; font-size: 18px; }
+    body.aspect-3x4 .pill { padding: 4px 10px; font-size: 16px; }
+
+    .pill.primary {
+      background: var(--primary-deep);
+      color: #FFFFFF;
+    }
+
+    .pill.secondary {
+      background: var(--primary-soft-bg);
+      color: var(--primary-soft-ink);
+      border: 1px solid var(--card-border);
+    }
+
+    .card-content {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      justify-content: flex-start;
+    }
+    body.aspect-9x16 .card-content { gap: 15px; }
+    body.aspect-3x4 .card-content { gap: 11px; }
+
+    .card-line-teal {
+      font-weight: 700;
+      color: var(--primary);
+      white-space: pre-line;
+    }
+    body.aspect-9x16 .card-line-teal { font-size: 23.5px; line-height: 1.4; }
+    body.aspect-3x4 .card-line-teal { font-size: 21.5px; line-height: 1.35; }
+
+    .card-line-amber {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      background: var(--accent-soft-bg);
+      color: var(--accent);
+      font-weight: 800;
+      line-height: 1.28;
+      border-radius: 9px;
+      border: 1px solid var(--accent-border);
+    }
+    body.aspect-9x16 .card-line-amber { font-size: 21.5px; padding: 6px 13px; }
+    body.aspect-3x4 .card-line-amber { font-size: 19.5px; padding: 4px 11px; }
+
+    .card-line-body {
+      font-weight: 450;
+      color: var(--body-ink);
+    }
+    body.aspect-9x16 .card-line-body { font-size: 23px; line-height: 1.5; }
+    body.aspect-3x4 .card-line-body { font-size: 20.5px; line-height: 1.44; }
+
+    /* Page 4: 8卡紧凑布局 */
+    body.aspect-9x16 .grid-2x4 .card { padding: 19px 20px 17px 20px; border-radius: 18px; }
+    body.aspect-9x16 .grid-2x4 .card-head { margin-bottom: 11px; gap: 8px; }
+    body.aspect-9x16 .grid-2x4 .card-num { font-size: 27px; }
+    body.aspect-9x16 .grid-2x4 .card-name { font-size: 25.5px; }
+    body.aspect-9x16 .grid-2x4 .card-name.long-name { font-size: 24px; }
+    body.aspect-9x16 .grid-2x4 .card-name.xlong-name { font-size: 23px; }
+    body.aspect-9x16 .grid-2x4 .pill { padding: 4px 10px; font-size: 16.5px; }
+    body.aspect-9x16 .grid-2x4 .card-content { gap: 9px; }
+    body.aspect-9x16 .grid-2x4 .card-line-teal { font-size: 20.5px; line-height: 1.32; }
+    body.aspect-9x16 .grid-2x4 .card-line-amber { font-size: 19.5px; padding: 4px 11px; }
+    body.aspect-9x16 .grid-2x4 .card-line-body { font-size: 19.5px; line-height: 1.44; }
+
+    body.aspect-3x4 .grid-2x4 .card { padding: 14px 18px 13px 18px; border-radius: 16px; }
+    body.aspect-3x4 .grid-2x4 .card-head { margin-bottom: 8px; gap: 7px; }
+    body.aspect-3x4 .grid-2x4 .card-num { font-size: 23.5px; }
+    body.aspect-3x4 .grid-2x4 .card-name { font-size: 22.5px; line-height: 1.2; }
+    body.aspect-3x4 .grid-2x4 .card-name.long-name { font-size: 21px; }
+    body.aspect-3x4 .grid-2x4 .card-name.xlong-name { font-size: 20px; }
+    body.aspect-3x4 .grid-2x4 .badge-stack { gap: 4px; }
+    body.aspect-3x4 .grid-2x4 .pill { padding: 3px 9px; font-size: 15px; }
+    body.aspect-3x4 .grid-2x4 .card-content { gap: 7px; }
+    body.aspect-3x4 .grid-2x4 .card-line-teal { font-size: 18.5px; line-height: 1.28; }
+    body.aspect-3x4 .grid-2x4 .card-line-amber { font-size: 17.5px; padding: 3px 10px; border-radius: 7px; }
+    body.aspect-3x4 .grid-2x4 .card-line-body { font-size: 18px; line-height: 1.36; }
+
+    /* 速览提示卡 */
+    .tip-card {
+      background: linear-gradient(155deg, var(--primary-soft-bg) 0%, #FFFFFF 140%);
+      border: 1.5px solid var(--card-border);
+      border-radius: 18px;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      will-change: transform, opacity;
+    }
+    body.aspect-9x16 .tip-card { padding: 28px 26px; border-radius: 20px; }
+    body.aspect-3x4 .tip-card { padding: 20px 20px; }
+
+    .tip-tag {
+      display: inline-flex;
+      align-self: flex-start;
+      background: var(--primary-deep);
+      color: #FFFFFF;
+      font-weight: 700;
+      border-radius: 999px;
+    }
+    body.aspect-9x16 .tip-tag { font-size: 18px; padding: 5px 14px; margin-bottom: 12px; }
+    body.aspect-3x4 .tip-tag { font-size: 16px; padding: 4px 12px; margin-bottom: 8px; }
+
+    .tip-title {
+      font-weight: 900;
+      color: var(--primary-ink);
+      line-height: 1.22;
+    }
+    body.aspect-9x16 .tip-title { font-size: 28px; margin-bottom: 14px; }
+    body.aspect-3x4 .tip-title { font-size: 24px; margin-bottom: 10px; }
+
+    .tip-list {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      justify-content: center;
+    }
+    body.aspect-9x16 .tip-list { gap: 12px; }
+    body.aspect-3x4 .tip-list { gap: 9px; }
+
+    .tip-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      color: var(--body-ink);
+    }
+    body.aspect-9x16 .tip-item { font-size: 20.5px; line-height: 1.4; }
+    body.aspect-3x4 .tip-item { font-size: 18.5px; line-height: 1.36; }
+
+    .tip-label {
+      color: var(--primary-soft-ink);
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* 底部通栏对比横幅（16所第2页） */
+    .banner-card {
+      background: linear-gradient(180deg, #FFFFFF 0%, var(--primary-soft-bg) 160%);
+      border: 1.5px solid var(--card-border);
+      border-radius: 20px;
+      box-shadow: var(--card-shadow);
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      will-change: transform, opacity;
+    }
+    body.aspect-9x16 .banner-card { height: 410px; padding: 28px 32px 26px 32px; }
+    body.aspect-3x4 .banner-card { height: 320px; padding: 20px 26px 18px 26px; }
+
+    .banner-head { display: flex; align-items: center; gap: 12px; }
+    .banner-tag {
+      background: var(--primary-deep);
+      color: #FFFFFF;
+      font-weight: 700;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    body.aspect-9x16 .banner-tag { font-size: 19px; padding: 6px 16px; }
+    body.aspect-3x4 .banner-tag { font-size: 16.5px; padding: 4px 13px; }
+
+    .banner-title { font-weight: 900; color: var(--primary-ink); }
+    body.aspect-9x16 .banner-title { font-size: 28px; }
+    body.aspect-3x4 .banner-title { font-size: 24px; }
+
+    .banner-bars { display: flex; flex-direction: column; }
+    body.aspect-9x16 .banner-bars { gap: 16px; margin: 10px 0; }
+    body.aspect-3x4 .banner-bars { gap: 11px; margin: 6px 0; }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 150px 1fr 210px;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .bar-school { font-weight: 700; color: var(--title-ink); }
+    body.aspect-9x16 .bar-school { font-size: 22px; }
+    body.aspect-3x4 .bar-school { font-size: 19.5px; }
+
+    .bar-track {
+      background: var(--primary-soft-bg);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    body.aspect-9x16 .bar-track { height: 28px; }
+    body.aspect-3x4 .bar-track { height: 24px; }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--primary) 0%, var(--primary-deep) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 12px;
+      color: #FFFFFF;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    body.aspect-9x16 .bar-fill { font-size: 18px; }
+    body.aspect-3x4 .bar-fill { font-size: 16px; }
+
+    .bar-note {
+      font-weight: 600;
+      color: var(--primary-soft-ink);
+      white-space: nowrap;
+    }
+    body.aspect-9x16 .bar-note { font-size: 20px; }
+    body.aspect-3x4 .bar-note { font-size: 18px; }
+
+    .banner-desc {
+      color: var(--muted-ink);
+      border-top: 1px solid var(--card-border);
+      line-height: 1.4;
+    }
+    body.aspect-9x16 .banner-desc { font-size: 20px; padding-top: 12px; }
+    body.aspect-3x4 .banner-desc { font-size: 17px; padding-top: 9px; }
+
+    /* 分界线专题卡（16所第3页） */
+    .divider-card {
+      background: linear-gradient(135deg, var(--dark-card-from) 0%, var(--dark-card-to) 100%);
+      border-radius: 20px;
+      box-shadow: 0 10px 26px rgba(15, 45, 50, 0.2);
+      color: #FFFFFF;
+      flex-shrink: 0;
+      will-change: transform, opacity;
+    }
+    body.aspect-9x16 .divider-card { padding: 32px 34px; }
+    body.aspect-3x4 .divider-card { padding: 20px 24px; }
+
+    .divider-card-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    body.aspect-9x16 .divider-card-top { margin-bottom: 24px; }
+    body.aspect-3x4 .divider-card-top { margin-bottom: 14px; }
+
+    .divider-badge {
+      background: var(--dark-card-badge-bg);
+      color: var(--dark-card-badge-ink);
+      font-weight: 900;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    body.aspect-9x16 .divider-badge { font-size: 20px; padding: 6px 16px; }
+    body.aspect-3x4 .divider-badge { font-size: 17.5px; padding: 4px 14px; }
+
+    .divider-title { font-weight: 900; color: #FFFFFF; }
+    body.aspect-9x16 .divider-title { font-size: 31px; }
+    body.aspect-3x4 .divider-title { font-size: 26px; }
+
+    .divider-cols {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .divider-col {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 14px;
+    }
+    body.aspect-9x16 .divider-col { padding: 20px 18px; }
+    body.aspect-3x4 .divider-col { padding: 14px 15px; }
+
+    .dcol-label { color: var(--dark-card-sub); font-weight: 600; margin-bottom: 6px; }
+    body.aspect-9x16 .dcol-label { font-size: 19px; }
+    body.aspect-3x4 .dcol-label { font-size: 16.5px; }
+
+    .dcol-val { color: #FFFFFF; font-weight: 900; margin-bottom: 6px; line-height: 1.22; }
+    body.aspect-9x16 .dcol-val { font-size: 25px; }
+    body.aspect-3x4 .dcol-val { font-size: 22px; }
+
+    .dcol-sub { color: rgba(255, 255, 255, 0.9); line-height: 1.38; }
+    body.aspect-9x16 .dcol-sub { font-size: 18px; }
+    body.aspect-3x4 .dcol-sub { font-size: 16px; }
+
+    /* 裸分阶梯卡（16所第3页） */
+    .ladder-card {
+      background: #FFFFFF;
+      border: 1.5px solid var(--card-border);
+      border-radius: 20px;
+      box-shadow: var(--card-shadow);
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      will-change: transform, opacity;
+    }
+    body.aspect-9x16 .ladder-card { padding: 30px 32px 26px 32px; }
+    body.aspect-3x4 .ladder-card { padding: 20px 26px 18px 26px; }
+
+    .ladder-title { font-weight: 900; color: var(--primary-ink); }
+    body.aspect-9x16 .ladder-title { font-size: 29px; margin-bottom: 14px; }
+    body.aspect-3x4 .ladder-title { font-size: 24px; margin-bottom: 10px; }
+
+    .ladder-rows {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      justify-content: center;
+    }
+    body.aspect-9x16 .ladder-rows { gap: 16px; }
+    body.aspect-3x4 .ladder-rows { gap: 12px; }
+
+    .ladder-row {
+      display: grid;
+      grid-template-columns: 260px 1fr 86px 82px;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .l-name {
+      font-weight: 700;
+      color: var(--title-ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    body.aspect-9x16 .l-name { font-size: 22px; }
+    body.aspect-3x4 .l-name { font-size: 19.5px; }
+
+    .l-track { background: var(--primary-soft-bg); border-radius: 999px; overflow: hidden; }
+    body.aspect-9x16 .l-track { height: 26px; }
+    body.aspect-3x4 .l-track { height: 22px; }
+
+    .l-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--primary) 0%, var(--primary-deep) 100%);
+    }
+    .l-fill.tier2 { opacity: 0.85; }
+    .l-fill.tier3 { background: linear-gradient(90deg, var(--accent) 0%, var(--accent) 100%); opacity: 0.9; }
+
+    .l-score {
+      font-weight: 900;
+      color: var(--primary-ink);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    body.aspect-9x16 .l-score { font-size: 24px; }
+    body.aspect-3x4 .l-score { font-size: 20.5px; }
+
+    .l-tier {
+      font-weight: 700;
+      color: var(--primary-soft-ink);
+      background: var(--primary-soft-bg);
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-align: center;
+      white-space: nowrap;
+      font-size: 15.5px;
+    }
+    .l-tier.tier3 { background: var(--accent-soft-bg); color: var(--accent); }
+
+    .ladder-note {
+      color: var(--muted-ink);
+      border-top: 1px solid var(--card-border);
+      line-height: 1.35;
+    }
+    body.aspect-9x16 .ladder-note { font-size: 18px; padding-top: 12px; }
+    body.aspect-3x4 .ladder-note { font-size: 16px; padding-top: 9px; }
+
+    /* 32所总览卡（第1页中部） */
+    .overview-card {
+      background: linear-gradient(135deg, var(--dark-card-from) 0%, var(--dark-card-to) 100%);
+      border-radius: 20px;
+      box-shadow: 0 10px 26px rgba(15, 45, 50, 0.2);
+      color: #FFFFFF;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      will-change: transform, opacity;
+    }
+    body.aspect-9x16 .overview-card { padding: 32px 34px; }
+    body.aspect-3x4 .overview-card { padding: 22px 26px; }
+
+    .overview-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    body.aspect-9x16 .overview-top { margin-bottom: 22px; }
+    body.aspect-3x4 .overview-top { margin-bottom: 14px; }
+
+    .overview-badge {
+      background: var(--dark-card-badge-bg);
+      color: var(--dark-card-badge-ink);
+      font-weight: 900;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    body.aspect-9x16 .overview-badge { font-size: 20px; padding: 6px 16px; }
+    body.aspect-3x4 .overview-badge { font-size: 17px; padding: 4px 14px; }
+
+    .overview-title { font-weight: 900; color: #FFFFFF; }
+    body.aspect-9x16 .overview-title { font-size: 30px; }
+    body.aspect-3x4 .overview-title { font-size: 25px; }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      flex: 1;
+      min-height: 0;
+    }
+    body.aspect-9x16 .overview-grid { gap: 18px; }
+    body.aspect-3x4 .overview-grid { gap: 14px; }
+
+    .ov-cell {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    body.aspect-9x16 .ov-cell { padding: 22px 24px; }
+    body.aspect-3x4 .ov-cell { padding: 16px 20px; }
+
+    .ov-cell-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .ov-type { font-weight: 800; color: var(--dark-card-sub); }
+    body.aspect-9x16 .ov-type { font-size: 26px; }
+    body.aspect-3x4 .ov-type { font-size: 22px; }
+
+    .ov-count {
+      font-weight: 900;
+      color: var(--dark-card-badge-bg);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    body.aspect-9x16 .ov-count { font-size: 46px; }
+    body.aspect-3x4 .ov-count { font-size: 38px; }
+
+    .ov-sub { color: rgba(255, 255, 255, 0.92); line-height: 1.4; }
+    body.aspect-9x16 .ov-sub { font-size: 20.5px; }
+    body.aspect-3x4 .ov-sub { font-size: 18px; }
+
+    /* 32所第1页底部速比卡 */
+    .compare-card {
+      background: #FFFFFF;
+      border: 1.5px solid var(--card-border);
+      border-radius: 20px;
+      box-shadow: var(--card-shadow);
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      will-change: transform, opacity;
+    }
+    body.aspect-9x16 .compare-card { height: 318px; padding: 28px 32px 24px 32px; }
+    body.aspect-3x4 .compare-card { height: 248px; padding: 18px 24px 16px 24px; }
+
+    .compare-head { display: flex; align-items: center; gap: 12px; }
+    .compare-tag {
+      background: var(--primary-deep);
+      color: #FFFFFF;
+      font-weight: 700;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    body.aspect-9x16 .compare-tag { font-size: 19px; padding: 5px 15px; }
+    body.aspect-3x4 .compare-tag { font-size: 16.5px; padding: 4px 13px; }
+
+    .compare-title { font-weight: 900; color: var(--primary-ink); }
+    body.aspect-9x16 .compare-title { font-size: 28px; }
+    body.aspect-3x4 .compare-title { font-size: 23.5px; }
+
+    .compare-rows { display: flex; flex-direction: column; gap: 10px; }
+
+    .compare-row {
+      display: grid;
+      grid-template-columns: 170px 128px 1fr;
+      align-items: center;
+      gap: 14px;
+      background: var(--primary-soft-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+    }
+    body.aspect-9x16 .compare-row { padding: 15px 18px; }
+    body.aspect-3x4 .compare-row { padding: 11px 16px; }
+
+    .cmp-school { font-weight: 800; color: var(--title-ink); white-space: nowrap; }
+    body.aspect-9x16 .cmp-school { font-size: 23px; }
+    body.aspect-3x4 .cmp-school { font-size: 20px; }
+
+    .cmp-tuition {
+      font-weight: 900;
+      color: var(--accent);
+      background: var(--accent-soft-bg);
+      padding: 3px 10px;
+      border-radius: 999px;
+      text-align: center;
+      white-space: nowrap;
+    }
+    body.aspect-9x16 .cmp-tuition { font-size: 22px; }
+    body.aspect-3x4 .cmp-tuition { font-size: 19px; }
+
+    .cmp-desc { font-weight: 600; color: var(--primary-soft-ink); line-height: 1.28; }
+    body.aspect-9x16 .cmp-desc { font-size: 21px; }
+    body.aspect-3x4 .cmp-desc { font-size: 18.5px; }
+
+    .compare-note { color: var(--muted-ink); border-top: 1px solid var(--card-border); }
+    body.aspect-9x16 .compare-note { font-size: 18.5px; padding-top: 10px; }
+    body.aspect-3x4 .compare-note { font-size: 16px; padding-top: 8px; }
+
+    /* 引流引导卡 */
+    .cta-card {
+      background: linear-gradient(155deg, var(--dark-card-from) 0%, var(--dark-card-to) 100%);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-radius: 18px;
+      box-shadow: 0 12px 28px rgba(15, 45, 50, 0.25);
+      color: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      will-change: transform, opacity, box-shadow;
+      position: relative;
+      overflow: hidden;
+    }
+    body.aspect-9x16 .cta-card { padding: 30px 28px; border-radius: 20px; }
+    body.aspect-3x4 .cta-card { padding: 22px 22px; }
+
+    .cta-card::before {
+      content: "";
+      position: absolute;
+      right: -50px;
+      top: -50px;
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      pointer-events: none;
+    }
+
+    .cta-badge {
+      display: inline-flex;
+      align-self: flex-start;
+      background: var(--dark-card-badge-bg);
+      color: var(--dark-card-badge-ink);
+      font-weight: 900;
+      border-radius: 999px;
+      position: relative;
+      z-index: 1;
+    }
+    body.aspect-9x16 .cta-badge { font-size: 19px; padding: 6px 15px; }
+    body.aspect-3x4 .cta-badge { font-size: 16.5px; padding: 4px 13px; }
+
+    .cta-title {
+      font-weight: 900;
+      line-height: 1.22;
+      color: #FFFFFF;
+      white-space: pre-line;
+      letter-spacing: 0.4px;
+      position: relative;
+      z-index: 1;
+    }
+    body.aspect-9x16 .cta-title { font-size: 48px; margin: 10px 0; }
+    body.aspect-3x4 .cta-title { font-size: 40px; margin: 6px 0; }
+
+    .cta-desc {
+      font-weight: 500;
+      color: var(--dark-card-sub);
+      line-height: 1.44;
+      position: relative;
+      z-index: 1;
+    }
+    body.aspect-9x16 .cta-desc { font-size: 22px; }
+    body.aspect-3x4 .cta-desc { font-size: 19.5px; }
+
+    .cta-sub {
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.85);
+      border-top: 1px solid rgba(255, 255, 255, 0.22);
+      position: relative;
+      z-index: 1;
+    }
+    body.aspect-9x16 .cta-sub { font-size: 18px; padding-top: 14px; }
+    body.aspect-3x4 .cta-sub { font-size: 16px; padding-top: 10px; }
+
+    /* 底部固定口径栏 */
+    .footer {
+      position: relative;
+      z-index: 2;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+    body.aspect-9x16 .footer { height: 112px; }
+    body.aspect-3x4 .footer { height: 74px; }
+
+    .progress-track {
+      width: 100%;
+      height: 4px;
+      background: var(--card-border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    body.aspect-9x16 .progress-track { margin-bottom: 14px; }
+    body.aspect-3x4 .progress-track { margin-bottom: 9px; }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary) 0%, var(--primary-deep) 100%);
+      border-radius: 999px;
+    }
+
+    .footer-text {
+      font-weight: 450;
+      color: var(--muted-ink);
+    }
+    body.aspect-9x16 .footer-text { font-size: 18px; line-height: 1.52; }
+    body.aspect-3x4 .footer-text { font-size: 15.5px; line-height: 1.38; }
+  </style>
+</head>
+<body class="aspect-3x4">
+  <div class="stage-wrap" id="stageWrap">
+    <div class="canvas" id="canvas">
+      <header class="header">
+        <div class="eyebrow-row">
+          <div class="eyebrow" id="eyebrow">加载中...</div>
+          <div class="page-indicator" id="pageIndicator">01 / 01</div>
+        </div>
+        <h1 class="main-title" id="mainTitle">Quick Cards Studio</h1>
+        <div class="header-divider"></div>
+        <div class="legend" id="legend"></div>
+      </header>
+
+      <main class="body-area" id="bodyArea"></main>
+
+      <footer class="footer">
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="footer-text" id="footerText"></div>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const isRenderMode = params.get('render') === '1';
+    const isEmbedded = params.get('embed') === '1';
+    const dataUrl = params.get('data') || './presets/zhongwai-16-3x4.json';
+
+    if (!isRenderMode) {
+      document.body.classList.add('preview-mode');
+    }
+
+    let THEMES = {};
+    let DATA = null;
+    let TOTAL_DURATION = 16;
+    let PAGE_TIMINGS = [];
+    let ANIM_ITEMS = [];
+
+    const VAR_MAP = {
+      bgTop: '--bg-top',
+      bgMid: '--bg-mid',
+      bgBot: '--bg-bot',
+      cardBg: '--card-bg',
+      cardBorder: '--card-border',
+      cardShadow: '--card-shadow',
+      primary: '--primary',
+      primaryDeep: '--primary-deep',
+      primaryInk: '--primary-ink',
+      primarySoftBg: '--primary-soft-bg',
+      primarySoftInk: '--primary-soft-ink',
+      accent: '--accent',
+      accentSoftBg: '--accent-soft-bg',
+      accentBorder: '--accent-border',
+      darkCardFrom: '--dark-card-from',
+      darkCardTo: '--dark-card-to',
+      darkCardSub: '--dark-card-sub',
+      darkCardBadgeBg: '--dark-card-badge-bg',
+      darkCardBadgeInk: '--dark-card-badge-ink',
+      titleInk: '--title-ink',
+      bodyInk: '--body-ink',
+      mutedInk: '--muted-ink',
+    };
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function easeOutCubic(p) { return 1 - Math.pow(1 - p, 3); }
+    function easeInCubic(p) { return p * p * p; }
+    function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+
+    function applyTheme(themeSpec) {
+      const root = document.documentElement;
+      let presetName = 'mint-academic';
+      let overrides = {};
+
+      if (typeof themeSpec === 'string') {
+        presetName = themeSpec;
+      } else if (themeSpec && typeof themeSpec === 'object') {
+        presetName = themeSpec.preset || 'mint-academic';
+        overrides = themeSpec.overrides || {};
+      }
+
+      const base = (THEMES[presetName] && THEMES[presetName].vars)
+        ? THEMES[presetName].vars
+        : (THEMES['mint-academic'] ? THEMES['mint-academic'].vars : {});
+
+      const merged = { ...base, ...overrides };
+      Object.entries(VAR_MAP).forEach(([k, cssVar]) => {
+        if (merged[k]) root.style.setProperty(cssVar, merged[k]);
+      });
+    }
+
+    function applyAspect(meta) {
+      const aspect = meta.aspect || ((meta.height && meta.width && meta.height / meta.width > 1.5) ? '9:16' : '3:4');
+      document.body.classList.remove('aspect-3x4', 'aspect-9x16');
+      if (aspect === '9:16') {
+        document.body.classList.add('aspect-9x16');
+      } else {
+        document.body.classList.add('aspect-3x4');
+      }
+      fitPreview();
+    }
+
+    function createSchoolCard(card) {
+      const el = document.createElement('article');
+      el.className = 'card';
+      el.dataset.order = String(card.order);
+
+      let nameCls = 'card-name';
+      const maxLineLen = Math.max(...String(card.name).split('\n').map(s => s.length));
+      if (maxLineLen >= 10) nameCls += ' xlong-name';
+      else if (maxLineLen >= 8) nameCls += ' long-name';
+
+      const badgesHtml = (card.badges || [])
+        .map(b => `<span class="pill ${b.style === 'secondary' ? 'secondary' : 'primary'}">${escapeHtml(b.text)}</span>`)
+        .join('');
+
+      el.innerHTML = `
+        <div class="card-head">
+          <div class="card-title-group">
+            <span class="card-num">${escapeHtml(card.num)}</span>
+            <h2 class="${nameCls}">${escapeHtml(card.name)}</h2>
+          </div>
+          <div class="badge-stack">${badgesHtml}</div>
+        </div>
+        <div class="card-content">
+          <div class="card-line-teal">${escapeHtml(card.teal)}</div>
+          <div class="card-line-amber">${escapeHtml(card.amber)}</div>
+          <div class="card-line-body">${escapeHtml(card.body)}</div>
+        </div>
+      `;
+      return el;
+    }
+
+    function createTipCard(tip) {
+      const el = document.createElement('section');
+      el.className = 'tip-card';
+      el.dataset.order = String(tip.order);
+      const itemsHtml = tip.points
+        .map(pt => `<div class="tip-item"><span class="tip-label">${escapeHtml(pt.label)}：</span><span>${escapeHtml(pt.value)}</span></div>`)
+        .join('');
+      el.innerHTML = `
+        <div>
+          <span class="tip-tag">${escapeHtml(tip.tag)}</span>
+          <h3 class="tip-title">${escapeHtml(tip.title)}</h3>
+        </div>
+        <div class="tip-list">${itemsHtml}</div>
+      `;
+      return el;
+    }
+
+    function createBannerCard(banner) {
+      const el = document.createElement('section');
+      el.className = 'banner-card';
+      el.dataset.order = String(banner.order);
+      const barsHtml = banner.items
+        .map(it => `
+          <div class="bar-row">
+            <div class="bar-school">${escapeHtml(it.school)}</div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${Math.max(24, it.pct)}%">${escapeHtml(it.score)} 分</div>
+            </div>
+            <div class="bar-note">${escapeHtml(it.note)}</div>
+          </div>
+        `)
+        .join('');
+      el.innerHTML = `
+        <div class="banner-head">
+          <span class="banner-tag">${escapeHtml(banner.tag)}</span>
+          <h3 class="banner-title">${escapeHtml(banner.title)}</h3>
+        </div>
+        <div class="banner-bars">${barsHtml}</div>
+        <div class="banner-desc">${escapeHtml(banner.desc)}</div>
+      `;
+      return el;
+    }
+
+    function createDividerCard(d) {
+      const el = document.createElement('section');
+      el.className = 'divider-card';
+      el.dataset.order = String(d.order);
+      const colsHtml = d.cols
+        .map(c => `
+          <div class="divider-col">
+            <div class="dcol-label">${escapeHtml(c.label)}</div>
+            <div class="dcol-val">${escapeHtml(c.value)}</div>
+            <div class="dcol-sub">${escapeHtml(c.sub)}</div>
+          </div>
+        `)
+        .join('');
+      el.innerHTML = `
+        <div class="divider-card-top">
+          <span class="divider-badge">${escapeHtml(d.badge)}</span>
+          <h3 class="divider-title">${escapeHtml(d.title)}</h3>
+        </div>
+        <div class="divider-cols">${colsHtml}</div>
+      `;
+      return el;
+    }
+
+    function createLadderCard(ld) {
+      const el = document.createElement('section');
+      el.className = 'ladder-card';
+      el.dataset.order = String(ld.order);
+      const rowsHtml = ld.rows
+        .map(r => {
+          const tCls = r.tier === '三梯队' ? 'tier3' : (r.tier === '二梯队' ? 'tier2' : 'tier1');
+          return `
+            <div class="ladder-row">
+              <div class="l-name">${escapeHtml(r.name)}</div>
+              <div class="l-track">
+                <div class="l-fill ${tCls}" style="width:${Math.max(18, r.pct)}%"></div>
+              </div>
+              <div class="l-score">${escapeHtml(r.score)}</div>
+              <div class="l-tier ${tCls}">${escapeHtml(r.tier)}</div>
+            </div>
+          `;
+        })
+        .join('');
+      el.innerHTML = `
+        <h3 class="ladder-title">${escapeHtml(ld.title)}</h3>
+        <div class="ladder-rows">${rowsHtml}</div>
+        <div class="ladder-note">${escapeHtml(ld.unit)}</div>
+      `;
+      return el;
+    }
+
+    function createOverviewCard(ov) {
+      const el = document.createElement('section');
+      el.className = 'overview-card';
+      el.dataset.order = String(ov.order);
+      const cellsHtml = ov.items
+        .map(it => `
+          <div class="ov-cell">
+            <div class="ov-cell-head">
+              <span class="ov-type">${escapeHtml(it.type)}</span>
+              <span class="ov-count">${escapeHtml(it.count)}</span>
+            </div>
+            <div class="ov-sub">${escapeHtml(it.sub)}</div>
+          </div>
+        `)
+        .join('');
+      el.innerHTML = `
+        <div class="overview-top">
+          <span class="overview-badge">${escapeHtml(ov.badge)}</span>
+          <h3 class="overview-title">${escapeHtml(ov.title)}</h3>
+        </div>
+        <div class="overview-grid">${cellsHtml}</div>
+      `;
+      return el;
+    }
+
+    function createCompareCard(cmp) {
+      const el = document.createElement('section');
+      el.className = 'compare-card';
+      el.dataset.order = String(cmp.order);
+      const rowsHtml = cmp.rows
+        .map(r => `
+          <div class="compare-row">
+            <div class="cmp-school">${escapeHtml(r.school)}</div>
+            <div class="cmp-tuition">${escapeHtml(r.tuition)}</div>
+            <div class="cmp-desc">${escapeHtml(r.desc)}</div>
+          </div>
+        `)
+        .join('');
+      el.innerHTML = `
+        <div class="compare-head">
+          <span class="compare-tag">${escapeHtml(cmp.tag)}</span>
+          <h3 class="compare-title">${escapeHtml(cmp.title)}</h3>
+        </div>
+        <div class="compare-rows">${rowsHtml}</div>
+        <div class="compare-note">${escapeHtml(cmp.note)}</div>
+      `;
+      return el;
+    }
+
+    function createCtaCard(cta) {
+      const el = document.createElement('section');
+      el.className = 'cta-card';
+      el.dataset.order = String(cta.order);
+      el.dataset.cta = '1';
+      el.innerHTML = `
+        <span class="cta-badge">${escapeHtml(cta.badge)}</span>
+        <div class="cta-title">${escapeHtml(cta.title)}</div>
+        <div class="cta-desc">${escapeHtml(cta.desc)}</div>
+        <div class="cta-sub">${escapeHtml(cta.sub)}</div>
+      `;
+      return el;
+    }
+
+    function buildDOM(data) {
+      DATA = data;
+      applyAspect(data.meta || {});
+      applyTheme(data.meta ? data.meta.theme : 'mint-academic');
+
+      document.getElementById('mainTitle').textContent = data.meta.title || '';
+      document.getElementById('legend').innerHTML = `
+        <span>${escapeHtml(data.meta.legend || '')}</span>
+        <span class="sep">|</span>
+        <span class="c-teal">${escapeHtml(data.meta.legendTeal || '')}</span>
+        <span class="sep">·</span>
+        <span class="c-amber">${escapeHtml(data.meta.legendAmber || '')}</span>
+      `;
+      document.getElementById('footerText').textContent = data.meta.footer || '';
+
+      const bodyArea = document.getElementById('bodyArea');
+      bodyArea.innerHTML = '';
+
+      let cursor = 0;
+      PAGE_TIMINGS = [];
+      ANIM_ITEMS = [];
+
+      (data.pages || []).forEach((page) => {
+        const start = cursor;
+        const end = cursor + (Number(page.duration) || 3);
+        PAGE_TIMINGS.push({ start, end, page });
+        cursor = end;
+
+        const layer = document.createElement('div');
+        layer.className = 'page-layer';
+        layer.id = page.id || '';
+
+        const items = [];
+
+        if (page.layout === 'grid-2x3') {
+          const grid = document.createElement('div');
+          grid.className = 'grid-2x3';
+          const slotCards = new Array(6).fill(null);
+          (page.cards || []).forEach(c => { slotCards[c.order] = createSchoolCard(c); });
+          if (page.tipCard) slotCards[page.tipCard.order] = createTipCard(page.tipCard);
+          if (page.ctaCard) slotCards[page.ctaCard.order] = createCtaCard(page.ctaCard);
+          [0, 3, 1, 4, 2, 5].forEach(ord => { if (slotCards[ord]) grid.appendChild(slotCards[ord]); });
+          slotCards.forEach(el => { if (el) items.push(el); });
+          layer.appendChild(grid);
+        } else if (page.layout === 'grid-2x4') {
+          const grid = document.createElement('div');
+          grid.className = 'grid-2x4';
+          const slotCards = new Array(8).fill(null);
+          (page.cards || []).forEach(c => { slotCards[c.order] = createSchoolCard(c); });
+          [0, 4, 1, 5, 2, 6, 3, 7].forEach(ord => { if (slotCards[ord]) grid.appendChild(slotCards[ord]); });
+          slotCards.forEach(el => { if (el) items.push(el); });
+          layer.appendChild(grid);
+        } else if (page.layout === 'grid-2x2-banner') {
+          const wrap = document.createElement('div');
+          wrap.className = 'grid-2x2-banner';
+          const topGrid = document.createElement('div');
+          topGrid.className = 'grid-2x2-top';
+          const slotCards = new Array(4).fill(null);
+          (page.cards || []).forEach(c => { slotCards[c.order] = createSchoolCard(c); });
+          [0, 2, 1, 3].forEach(ord => { if (slotCards[ord]) topGrid.appendChild(slotCards[ord]); });
+          slotCards.forEach(el => { if (el) items.push(el); });
+          wrap.appendChild(topGrid);
+          if (page.banner) {
+            const b = createBannerCard(page.banner);
+            wrap.appendChild(b);
+            items.push(b);
+          }
+          layer.appendChild(wrap);
+        } else if (page.layout === 'tier3-special') {
+          const wrap = document.createElement('div');
+          wrap.className = 'tier3-special';
+          const topGrid = document.createElement('div');
+          topGrid.className = 'tier3-top';
+          (page.cards || []).forEach(c => {
+            const el = createSchoolCard(c);
+            topGrid.appendChild(el);
+            items.push(el);
+          });
+          wrap.appendChild(topGrid);
+          if (page.dividerCard) {
+            const dc = createDividerCard(page.dividerCard);
+            wrap.appendChild(dc);
+            items.push(dc);
+          }
+          if (page.ladderCard) {
+            const lc = createLadderCard(page.ladderCard);
+            wrap.appendChild(lc);
+            items.push(lc);
+          }
+          layer.appendChild(wrap);
+        } else if (page.layout === 'tier1-overview') {
+          const wrap = document.createElement('div');
+          wrap.className = 'tier1-overview';
+          const topGrid = document.createElement('div');
+          topGrid.className = 'tier1-top';
+          (page.cards || []).forEach(c => {
+            const el = createSchoolCard(c);
+            topGrid.appendChild(el);
+            items.push(el);
+          });
+          wrap.appendChild(topGrid);
+          if (page.overviewCard) {
+            const ov = createOverviewCard(page.overviewCard);
+            wrap.appendChild(ov);
+            items.push(ov);
+          }
+          if (page.compareCard) {
+            const cmp = createCompareCard(page.compareCard);
+            wrap.appendChild(cmp);
+            items.push(cmp);
+          }
+          layer.appendChild(wrap);
+        }
+
+        bodyArea.appendChild(layer);
+        ANIM_ITEMS.push({ layer, items });
+      });
+
+      TOTAL_DURATION = cursor;
+    }
+
+    function renderAtTime(tRaw) {
+      if (!DATA || PAGE_TIMINGS.length === 0) return;
+      const t = Math.max(0, Math.min(TOTAL_DURATION, Number(tRaw) || 0));
+
+      const pct = TOTAL_DURATION > 0 ? (t / TOTAL_DURATION) * 100 : 0;
+      document.getElementById('progressFill').style.width = `${pct.toFixed(3)}%`;
+
+      let activeIdx = PAGE_TIMINGS.length - 1;
+      for (let i = 0; i < PAGE_TIMINGS.length; i++) {
+        if (t >= PAGE_TIMINGS[i].start && t < PAGE_TIMINGS[i].end) {
+          activeIdx = i;
+          break;
+        }
+      }
+
+      const pt = PAGE_TIMINGS[activeIdx];
+      const page = pt.page;
+      const localT = t - pt.start;
+      const remainT = pt.end - t;
+
+      document.getElementById('eyebrow').textContent = page.eyebrow || '';
+      document.getElementById('pageIndicator').textContent = page.pageLabel || `${String(activeIdx + 1).padStart(2, '0')} / ${String(PAGE_TIMINGS.length).padStart(2, '0')}`;
+
+      const exitDur = page.exitDuration || 0;
+      let exitFactor = 0;
+      if (exitDur > 0 && remainT < exitDur) {
+        exitFactor = easeInCubic(clamp01((exitDur - remainT) / exitDur));
+      }
+
+      ANIM_ITEMS.forEach((group, idx) => {
+        if (idx !== activeIdx) {
+          group.layer.classList.remove('active');
+          return;
+        }
+        group.layer.classList.add('active');
+
+        const stagger = page.stagger ?? 0.14;
+        const enterDur = page.cardEnterDuration ?? 0.24;
+
+        group.items.forEach((el, itemIdx) => {
+          const ord = Number(el.dataset.order ?? itemIdx);
+          const enterStart = 0.04 + ord * stagger;
+          const p = clamp01((localT - enterStart) / enterDur);
+          const e = easeOutCubic(p);
+
+          const opacity = e * (1 - exitFactor);
+          const translateY = (1 - e) * 18 + exitFactor * -10;
+          const scale = 0.985 + 0.015 * e;
+
+          el.style.opacity = opacity.toFixed(4);
+          el.style.transform = `translate3d(0, ${translateY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+
+          if (el.dataset.cta === '1' && p >= 1) {
+            const pulse = 0.5 + 0.5 * Math.sin((localT - enterStart - enterDur) * 3.4);
+            const blur = 22 + pulse * 14;
+            el.style.boxShadow = `0 12px ${blur.toFixed(1)}px rgba(15, 45, 50, 0.3), 0 0 0 ${(pulse * 4).toFixed(2)}px rgba(253, 230, 138, ${(pulse * 0.45).toFixed(3)})`;
+          } else if (el.dataset.cta === '1') {
+            el.style.boxShadow = '0 12px 28px rgba(15, 45, 50, 0.25)';
+          }
+        });
+      });
+    }
+
+    function fitPreview() {
+      if (isRenderMode) return;
+      const wrap = document.getElementById('stageWrap');
+      const is916 = document.body.classList.contains('aspect-9x16');
+      const w = 1080;
+      const h = is916 ? 1920 : 1440;
+      const pad = isEmbedded ? 24 : 40;
+      const s = Math.min((window.innerWidth - pad) / w, (window.innerHeight - pad) / h, 1);
+      wrap.style.transform = `scale(${s})`;
+    }
+
+    window.renderAtTime = renderAtTime;
+    window.getTotalDuration = () => TOTAL_DURATION;
+    window.__TEMPLATE_READY__ = false;
+
+    window.addEventListener('message', (ev) => {
+      const msg = ev.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'loadProject' && msg.data) {
+        if (msg.themes) THEMES = msg.themes;
+        buildDOM(msg.data);
+        renderAtTime(msg.time ?? 2.2);
+      } else if (msg.type === 'seek') {
+        renderAtTime(msg.time ?? 0);
+      }
+    });
+
+    async function init() {
+      const [themesResp, dataResp] = await Promise.all([
+        fetch('./themes.json', { cache: 'no-store' }),
+        fetch(dataUrl, { cache: 'no-store' }),
+      ]);
+      THEMES = await themesResp.json();
+      const data = await dataResp.json();
+      buildDOM(data);
+
+      await document.fonts.ready;
+      renderAtTime(isRenderMode ? 0 : Math.min(2.5, TOTAL_DURATION - 0.5));
+      fitPreview();
+      window.addEventListener('resize', fitPreview);
+      window.__TEMPLATE_READY__ = true;
+    }
+
+    init();
+  </script>
+</body>
+</html>
