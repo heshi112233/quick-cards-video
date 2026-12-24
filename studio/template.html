@@ -1011,9 +1011,251 @@
     .footer-text {
       font-weight: 450;
       color: var(--muted-ink);
+      white-space: pre-line;
     }
     body.aspect-9x16 .footer-text { font-size: 18px; line-height: 1.52; }
     body.aspect-3x4 .footer-text { font-size: 15.5px; line-height: 1.38; }
+
+    /* ===== 复刻新模板：ranking-table 降分榜/排行榜 ===== */
+    body.header-ranking .header {
+      align-items: center;
+      text-align: center;
+    }
+    body.header-ranking.aspect-3x4 .header { height: 214px; }
+    body.header-ranking.aspect-9x16 .header { height: 290px; }
+
+    body.header-ranking .eyebrow-row {
+      width: 100%;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    body.header-ranking .eyebrow {
+      background: var(--primary);
+      color: #FFFFFF;
+      padding: 6px 20px;
+      border-radius: 999px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+    }
+    body.aspect-3x4.header-ranking .eyebrow { font-size: 22px; }
+    body.aspect-9x16.header-ranking .eyebrow { font-size: 26px; padding: 8px 24px; }
+
+    body.header-ranking .page-indicator {
+      color: var(--muted-ink);
+      font-weight: 700;
+    }
+
+    body.header-ranking .main-title {
+      width: 100%;
+      text-align: center;
+      letter-spacing: 0.8px;
+      line-height: 1.08;
+    }
+    body.aspect-3x4.header-ranking .main-title { font-size: 62px; margin-bottom: 10px; }
+    body.aspect-9x16.header-ranking .main-title { font-size: 74px; margin-bottom: 14px; }
+
+    .main-title .title-accent {
+      color: var(--accent);
+      margin-left: 12px;
+    }
+
+    .rank-subtitle {
+      display: none;
+      color: var(--primary-ink);
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    body.header-ranking .rank-subtitle { display: block; }
+    body.aspect-3x4.header-ranking .rank-subtitle { font-size: 20px; margin-bottom: 10px; }
+    body.aspect-9x16.header-ranking .rank-subtitle { font-size: 23px; margin-bottom: 14px; }
+    .rank-subtitle b { color: var(--primary); font-weight: 800; }
+
+    .rank-formula {
+      display: none;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid var(--accent-border);
+      color: var(--accent);
+      border-radius: 999px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    body.header-ranking .rank-formula { display: inline-flex; align-items: center; }
+    body.aspect-3x4.header-ranking .rank-formula { font-size: 16.5px; padding: 5px 18px; }
+    body.aspect-9x16.header-ranking .rank-formula { font-size: 19px; padding: 7px 22px; }
+
+    body.header-ranking .header-divider,
+    body.header-ranking .legend { display: none; }
+
+    body.header-ranking .footer {
+      align-items: center;
+      text-align: center;
+    }
+    body.header-ranking .progress-track { display: none; }
+    body.header-ranking .footer-text { font-size: 16px; line-height: 1.48; }
+    body.aspect-9x16.header-ranking .footer-text { font-size: 19px; line-height: 1.55; }
+
+    .ranking-table-wrap {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+      min-height: 0;
+    }
+
+    .rt-header {
+      display: grid;
+      align-items: center;
+      flex-shrink: 0;
+      font-weight: 800;
+      color: var(--primary-ink);
+    }
+    body.aspect-3x4 .rt-header {
+      grid-template-columns: 1fr 122px 104px 100px;
+      padding: 0 18px 10px 18px;
+      font-size: 22px;
+    }
+    body.aspect-9x16 .rt-header {
+      grid-template-columns: 1fr 126px 106px 104px;
+      padding: 0 20px 12px 20px;
+      font-size: 24px;
+    }
+    .rt-header .col-center { text-align: center; }
+    .rt-header .col-drop {
+      justify-self: end;
+      background: var(--accent);
+      color: #FFFFFF;
+      padding: 4px 18px;
+      border-radius: 10px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+    }
+
+    .rt-rows {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    body.aspect-3x4 .rt-rows { gap: 8px; }
+    body.aspect-9x16 .rt-rows { gap: 9px; }
+
+    .rt-slot {
+      flex: 1;
+      min-height: 0;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(11, 99, 246, 0.08);
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+    }
+    .rt-slot.even {
+      background: var(--primary-soft-bg);
+    }
+
+    .rt-row-inner {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      align-items: center;
+      will-change: transform, opacity;
+    }
+    body.aspect-3x4 .rt-row-inner {
+      grid-template-columns: 1fr 122px 104px 100px;
+      padding: 0 18px;
+    }
+    body.aspect-9x16 .rt-row-inner {
+      grid-template-columns: 1fr 126px 106px 104px;
+      padding: 0 20px;
+    }
+
+    .rt-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .rt-num {
+      color: #8EA3BC;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+      text-align: right;
+    }
+    body.aspect-3x4 .rt-num { font-size: 20px; width: 38px; }
+    body.aspect-9x16 .rt-num { font-size: 21px; width: 42px; }
+
+    .rt-name-line {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .rt-school {
+      color: var(--primary-ink);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .rt-major {
+      color: var(--primary);
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    body.aspect-3x4 .rt-school,
+    body.aspect-3x4 .rt-major { font-size: 24px; }
+    body.aspect-9x16 .rt-school,
+    body.aspect-9x16 .rt-major { font-size: 25px; }
+
+    .rt-score {
+      text-align: center;
+      color: #081226;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+    body.aspect-3x4 .rt-score { font-size: 31px; }
+    body.aspect-9x16 .rt-score { font-size: 32px; }
+
+    .rt-extra {
+      text-align: center;
+      color: var(--primary);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .rt-extra.empty { color: #9BB0C9; }
+    body.aspect-3x4 .rt-extra { font-size: 21px; }
+    body.aspect-9x16 .rt-extra { font-size: 22px; }
+
+    .rt-drop-cell {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+    }
+    .rt-drop-badge {
+      background: var(--accent-soft-bg);
+      border: 1.5px solid var(--accent-border);
+      color: var(--accent);
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      border-radius: 9px;
+      text-align: center;
+      line-height: 1;
+    }
+    body.aspect-3x4 .rt-drop-badge { font-size: 25px; min-width: 68px; padding: 8px 8px; }
+    body.aspect-9x16 .rt-drop-badge { font-size: 26px; min-width: 72px; padding: 9px 9px; }
   </style>
 </head>
 <body class="aspect-3x4">
@@ -1025,6 +1267,8 @@
           <div class="page-indicator" id="pageIndicator">01 / 01</div>
         </div>
         <h1 class="main-title" id="mainTitle">Quick Cards Studio</h1>
+        <div class="rank-subtitle" id="rankSubtitle"></div>
+        <div class="rank-formula" id="rankFormula"></div>
         <div class="header-divider"></div>
         <div class="legend" id="legend"></div>
       </header>
@@ -1313,12 +1557,90 @@
       return el;
     }
 
+    function createRankingTable(page, is916) {
+      const wrap = document.createElement('div');
+      wrap.className = 'ranking-table-wrap';
+      const cols = page.columns || ['院校 / 专业', '投档分', '学费', '降分'];
+
+      const header = document.createElement('div');
+      header.className = 'rt-header';
+      header.innerHTML = `
+        <div>${escapeHtml(cols[0] || '')}</div>
+        <div class="col-center">${escapeHtml(cols[1] || '')}</div>
+        <div class="col-center">${escapeHtml(cols[2] || '')}</div>
+        <div class="col-drop">${escapeHtml(cols[3] || '')}</div>
+      `;
+      wrap.appendChild(header);
+
+      const rowsBox = document.createElement('div');
+      rowsBox.className = 'rt-rows';
+      const slotCount = Number(page.slots) || (is916 ? 18 : 12);
+      const dataRows = page.rows || [];
+      const animEls = [];
+
+      for (let i = 0; i < slotCount; i++) {
+        const slot = document.createElement('div');
+        slot.className = `rt-slot ${i % 2 === 1 ? 'even' : 'odd'}`;
+        const r = dataRows[i];
+        if (r) {
+          const inner = document.createElement('div');
+          inner.className = 'rt-row-inner';
+          inner.dataset.order = String(r.order ?? i);
+          inner.dataset.rowAnim = '1';
+          const extraStr = String(r.extra ?? '-').trim();
+          const hasDrop = r.drop !== undefined && r.drop !== null && String(r.drop).trim() !== '';
+          inner.innerHTML = `
+            <div class="rt-left">
+              <span class="rt-num">${escapeHtml(r.num ?? String(i + 1).padStart(2, '0'))}</span>
+              <span class="rt-name-line">
+                <span class="rt-school">${escapeHtml(r.school || '')}</span>
+                ${r.major ? `<span class="rt-major">${escapeHtml(r.major)}</span>` : ''}
+              </span>
+            </div>
+            <div class="rt-score">${escapeHtml(r.score ?? '')}</div>
+            <div class="rt-extra ${extraStr === '-' ? 'empty' : ''}">${escapeHtml(extraStr)}</div>
+            <div class="rt-drop-cell">
+              ${hasDrop ? `<span class="rt-drop-badge">${escapeHtml(r.drop)}</span>` : ''}
+            </div>
+          `;
+          slot.appendChild(inner);
+          animEls.push(inner);
+        }
+        rowsBox.appendChild(slot);
+      }
+
+      wrap.appendChild(rowsBox);
+      return { wrap, animEls };
+    }
+
     function buildDOM(data) {
       DATA = data;
       applyAspect(data.meta || {});
       applyTheme(data.meta ? data.meta.theme : 'mint-academic');
 
-      document.getElementById('mainTitle').textContent = data.meta.title || '';
+      const isRankingHeader = data.meta?.headerStyle === 'ranking';
+      document.body.classList.toggle('header-ranking', isRankingHeader);
+
+      const titleEl = document.getElementById('mainTitle');
+      if (isRankingHeader && data.meta?.titleAccent) {
+        titleEl.innerHTML = `${escapeHtml(data.meta.title || '')}<span class="title-accent">${escapeHtml(data.meta.titleAccent)}</span>`;
+      } else {
+        titleEl.textContent = data.meta.title || '';
+      }
+
+      const subEl = document.getElementById('rankSubtitle');
+      if (data.meta?.subtitle) {
+        const parts = String(data.meta.subtitle).split('·');
+        if (parts.length > 1) {
+          subEl.innerHTML = `<b>${escapeHtml(parts[0].trim())}</b> · ${escapeHtml(parts.slice(1).join('·').trim())}`;
+        } else {
+          subEl.textContent = data.meta.subtitle;
+        }
+      } else {
+        subEl.textContent = '';
+      }
+      document.getElementById('rankFormula').textContent = data.meta?.formula || '';
+
       document.getElementById('legend').innerHTML = `
         <span>${escapeHtml(data.meta.legend || '')}</span>
         <span class="sep">|</span>
@@ -1425,6 +1747,11 @@
             items.push(cmp);
           }
           layer.appendChild(wrap);
+        } else if (page.layout === 'ranking-table') {
+          const is916 = document.body.classList.contains('aspect-9x16');
+          const { wrap, animEls } = createRankingTable(page, is916);
+          layer.appendChild(wrap);
+          animEls.forEach(el => items.push(el));
         }
 
         bodyArea.appendChild(layer);
@@ -1480,8 +1807,9 @@
           const e = easeOutCubic(p);
 
           const opacity = e * (1 - exitFactor);
-          const translateY = (1 - e) * 18 + exitFactor * -10;
-          const scale = 0.985 + 0.015 * e;
+          const isRowAnim = el.dataset.rowAnim === '1';
+          const translateY = isRowAnim ? ((1 - e) * 6) : ((1 - e) * 18 + exitFactor * -10);
+          const scale = isRowAnim ? 1 : (0.985 + 0.015 * e);
 
           el.style.opacity = opacity.toFixed(4);
           el.style.transform = `translate3d(0, ${translateY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;

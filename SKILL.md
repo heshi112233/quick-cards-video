@@ -14,9 +14,9 @@ description: >-
 - 默认输出目录：可通过环境变量 `QUICK_CARDS_OUT` 指定；若存在 `E:\AI 生成` 则输出到 `E:\AI 生成\quick-cards-output`，否则输出到 `./studio/output`。
 
 ## 一、核心能力与自由发挥原则
-1. **标题与配色随内容自由发挥**：根据脚本领域与情绪自主拟定更有吸引力的主标题与最匹配配色主题（`mint-academic` / `navy-gold` / `warm-amber` / `crimson-editorial` / `slate-tech` / `sage-minimal`，或用 `meta.theme.overrides` 自定义色值）。
+1. **标题与配色随内容自由发挥**：根据脚本领域与情绪自主拟定更有吸引力的主标题与最匹配配色主题（`mint-academic` / `navy-gold` / `warm-amber` / `crimson-editorial` / `slate-tech` / `sage-minimal` / `ice-blue-red`，或用 `meta.theme.overrides` 自定义色值）。
 2. **默认画幅与极速节奏**：默认 **`3:4 (1080×1440)`**、总时长 **`16~20s`** 极速高完播节奏（单页 `2.8~4.2s`，`stagger: 0.10~0.16s`，`cardEnterDuration: 0.22~0.28s`，尾页 `exitDuration: 0` 定格收尾）。
-3. **支持 5 种布局**：`grid-2x3`、`grid-2x4`、`grid-2x2-banner`、`tier3-special`、`tier1-overview`。
+3. **支持 6 种布局**：`grid-2x3`、`grid-2x4`、`grid-2x2-banner`、`tier3-special`、`tier1-overview`、**`ranking-table`（配合 `headerStyle: "ranking"` 复刻降分榜/排行榜斑马纹长条表）**。
 4. **双引擎文案自动生成**：工作台第一屏粘贴文案与标题即可秒级自动拆解卡片、智能选色、对称分页与精确控时（无 API Key 走内置 `parser.mjs` 本地引擎；也可选填 OpenAI 兼容 / Gemini API）。
 
 ## 二、桌面端 AI 统一接管协议（推荐）

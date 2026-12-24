@@ -53,6 +53,7 @@ let draft = {
   aspect: '3:4',
   targetDuration: 18,
   themeMode: 'auto',
+  templateMode: 'cards',
   ctaKeyword: '',
 };
 let agentConfig = {
@@ -716,6 +717,7 @@ const server = http.createServer(async (req, res) => {
         aspect: body.aspect || '3:4',
         targetDuration: body.targetDuration || 18,
         themeMode: body.themeMode || 'auto',
+        templateMode: body.templateMode || 'cards',
         ctaKeyword: body.ctaKeyword || '',
       };
       draft = { ...draft, ...genInput };

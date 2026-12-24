@@ -1,6 +1,14 @@
 {
   "presets": [
     {
+      "name": "shandong-985-jiangfen-3x4",
+      "title": "985 中外合作降分榜",
+      "aspect": "3:4",
+      "theme": "ice-blue-red",
+      "pages": 3,
+      "duration": 18.0
+    },
+    {
       "name": "zhongwai-16-3x4",
       "title": "16所中外合办 全景速查",
       "aspect": "3:4",

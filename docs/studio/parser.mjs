@@ -47,6 +47,13 @@ const THEME_RULES = [
     amberLegend: '橙金 ★ = 门槛/王牌亮点',
     keywords: ['高考', '志愿', '大学', '院校', '中外合办', '4+0', '3+1', '2+2', '1+3', '考研', '保研', '留学', '专业', '学校', '985', '211', 'C9', '本科', '特控线', '学费', 'QS', '综评', '校测', '录取', '学科', '教育', '考生'],
   },
+  {
+    id: 'ice-blue-red',
+    label: '冰蓝朱红 · 榜单排行',
+    tealLegend: '蓝字 = 专业/学费',
+    amberLegend: '红框 = 降分差值',
+    keywords: ['降分榜', '排行榜', '投档分', '中外合作', '分差', '位次', '榜单', 'TOP榜'],
+  },
 ];
 
 const THEME_BY_ID = Object.fromEntries(THEME_RULES.map(r => [r.id, r]));
@@ -559,10 +566,168 @@ function buildPages(rawItems, ctaKeyword, title, targetDuration) {
   return pages;
 }
 
+function parseRankingRows(script) {
+  const lines = String(script || '')
+    .replace(/\r/g, '')
+    .split('\n')
+    .map(l => cleanText(l))
+    .filter(Boolean);
+
+  const rows = [];
+  for (const line of lines) {
+    // 跳过表头行/纯公式说明行
+    if (/^(院校|学校|排名|序号)\s*[\/|\s,，]\s*(专业|投档)/.test(line)) continue;
+    if (/^(降分\s*=|口径[:：]|说明[:：]|注[:：]|评论区)/.test(line)) continue;
+
+    // 剥离前置序号
+    let rest = line;
+    let explicitNum = null;
+    const nm = rest.match(/^\s*(\d{1,3})\s*[\.、\)）\t\s]\s*(.+)$/);
+    if (nm && !/^\d{3}\s*$/.test(nm[1])) {
+      explicitNum = nm[1];
+      rest = nm[2].trim();
+    }
+
+    // 支持制表符 / | / 逗号 / 多空格切分
+    let parts = rest.split(/[\t|｜]+/).map(s => s.trim()).filter(Boolean);
+    if (parts.length < 3) parts = rest.split(/[，,]+/).map(s => s.trim()).filter(Boolean);
+    if (parts.length < 3) parts = rest.split(/\s+/).map(s => s.trim()).filter(Boolean);
+
+    if (parts.length >= 3) {
+      let school = parts[0];
+      let major = parts[1];
+      if (parts[0].includes('·')) {
+        const sp = parts[0].split('·').map(x => x.trim());
+        school = sp[0];
+        major = sp.slice(1).join('·');
+        parts = [school, major, ...parts.slice(1)];
+      }
+      const score = parts[2] || '';
+      const extra = parts[3] || '-';
+      const drop = parts[4] ? String(parts[4]).replace(/[-分\s]/g, '') : '';
+      rows.push({
+        num: String(explicitNum || rows.length + 1).padStart(2, '0'),
+        school: smartTruncate(school, 12),
+        major: smartTruncate(major, 14),
+        score: smartTruncate(score, 6),
+        extra: smartTruncate(extra, 6) || '-',
+        drop: smartTruncate(drop, 5),
+      });
+    } else {
+      // 自然语言兜底提取：学校 + 专业 + 三位数分数 + 学费 + 降分
+      const scMatch = line.match(/\b(4\d{2}|5\d{2}|6\d{2}|7\d{2})\b/);
+      const feeMatch = line.match(/(\d+(?:\.\d+)?\s*万)/);
+      const dropMatch = line.match(/(?:降分|低|降)\s*(\d{1,3})\s*分?/);
+      if (scMatch) {
+        const before = line.slice(0, scMatch.index).trim();
+        const segs = before.split(/[·•\s，,：:]+/).filter(Boolean);
+        rows.push({
+          num: String(explicitNum || rows.length + 1).padStart(2, '0'),
+          school: smartTruncate(segs[0] || before, 12),
+          major: smartTruncate(segs.slice(1).join(' '), 14),
+          score: scMatch[1],
+          extra: feeMatch ? feeMatch[1].replace(/\s+/g, '') : '-',
+          drop: dropMatch ? dropMatch[1] : '',
+        });
+      }
+    }
+  }
+  return rows;
+}
+
+function generateRankingProject(input = {}) {
+  const script = String(input.script || '').trim();
+  const aspect = input.aspect === '9:16' ? '9:16' : '3:4';
+  const targetDuration = Math.max(8, Math.min(120, Number(input.targetDuration) || 18));
+  const rawTitle = cleanText(input.title) || extractAutoTitle(script) || '中外合作降分榜';
+
+  // 自动将结尾 “降分榜 / 排行榜 / 榜单 / Top榜” 拆为朱红强调词
+  let title = rawTitle;
+  let titleAccent = '';
+  const am = rawTitle.match(/^(.+?)\s*(降分榜|排行榜|实力榜|分数榜|避坑榜|榜单|红黑榜|TOP\s*榜)$/i);
+  if (am) {
+    title = am[1].trim();
+    titleAccent = am[2].trim();
+  }
+
+  let themeId = 'ice-blue-red';
+  if (input.themeMode && input.themeMode !== 'auto' && THEME_BY_ID[input.themeMode]) {
+    themeId = input.themeMode;
+  }
+  const themeRule = THEME_BY_ID[themeId];
+
+  const allRows = parseRankingRows(script);
+  if (allRows.length === 0) {
+    throw new Error('未能识别排行榜行数据，请按「校名 专业 分数 学费 降分」每行一条输入');
+  }
+
+  const slotCount = aspect === '9:16' ? 16 : 12;
+  const pageChunks = [];
+  for (let i = 0; i < allRows.length; i += slotCount) {
+    pageChunks.push(allRows.slice(i, i + slotCount));
+  }
+  const totalPages = pageChunks.length;
+  const isFast = targetDuration <= 22;
+  let used = 0;
+  const pages = pageChunks.map((chunk, pIdx) => {
+    const dur = pIdx === totalPages - 1
+      ? Number(Math.max(2.0, targetDuration - used).toFixed(1))
+      : Number(Math.max(2.0, targetDuration / totalPages).toFixed(1));
+    if (pIdx < totalPages - 1) used += dur;
+    return {
+      id: `page${String(pIdx + 1).padStart(2, '0')}`,
+      pageLabel: `${pIdx + 1}/${totalPages}`,
+      eyebrow: cleanText(input.eyebrowBadge) || '数据排行速查',
+      duration: dur,
+      layout: 'ranking-table',
+      slots: slotCount,
+      stagger: isFast ? 0.11 : 0.18,
+      cardEnterDuration: isFast ? 0.24 : 0.30,
+      exitDuration: pIdx === totalPages - 1 ? 0 : (isFast ? 0.20 : 0.30),
+      columns: ['院校 / 专业', '投档分', '学费', '降分'],
+      rows: chunk.map((r, ri) => ({ ...r, order: ri })),
+    };
+  });
+
+  const safeFile = `${rawTitle.replace(/[\\/:*?"<>|\s]+/g, '_')}_${aspect.replace(':', 'x')}_${Math.round(targetDuration)}s.mp4`;
+  return {
+    engine: 'local-ranking',
+    themePreset: themeId,
+    themeName: themeRule.label,
+    cardCount: allRows.length,
+    pageCount: totalPages,
+    totalDuration: Number(pages.reduce((a, p) => a + p.duration, 0).toFixed(1)),
+    data: {
+      meta: {
+        aspect,
+        width: 1080,
+        height: aspect === '9:16' ? 1920 : 1440,
+        fps: 30,
+        theme: themeId,
+        headerStyle: 'ranking',
+        eyebrowBadge: cleanText(input.eyebrowBadge) || '2026 数据榜单',
+        title,
+        titleAccent,
+        subtitle: `共汇总 ${allRows.length} 条 · 按录入顺序展示 · ${totalPages} 页速查`,
+        formula: '降分 = 普通批同专业最低分 - 本项目投档分（留空表示无对照）',
+        legend: `共 ${allRows.length} 条数据`,
+        legendTeal: themeRule.tealLegend,
+        legendAmber: themeRule.amberLegend,
+        footer: '口径：依据录入脚本自动整理生成排行表，具体投档分与学费以最新官方公布为准。',
+        outputFile: safeFile,
+      },
+      pages,
+    },
+  };
+}
+
 export function generateProjectFromScript(input = {}) {
   const script = String(input.script || '').trim();
   if (!script) {
     throw new Error('文案内容不能为空');
+  }
+  if (input.templateMode === 'ranking-table') {
+    return generateRankingProject(input);
   }
 
   const aspect = input.aspect === '9:16' ? '9:16' : '3:4';

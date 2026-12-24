@@ -189,6 +189,7 @@
         <div class="row" style="justify-content:space-between;flex-wrap:wrap;">
           <span class="panel-title">✨ 根据文案和标题自动生成</span>
           <div class="row" style="gap:4px;">
+            <button id="btnDemoRank" class="mini-btn">降分榜示例</button>
             <button id="btnDemoAi" class="mini-btn">AI工具示例</button>
             <button id="btnDemoEdu" class="mini-btn">升学示例</button>
             <button id="btnClearScript" class="mini-btn">清空</button>
@@ -197,12 +198,20 @@
         <input type="text" id="draftTitle" placeholder="输入视频主标题（留空则自动根据文案提炼）" />
         <textarea id="scriptInput" placeholder="直接粘贴口播稿、榜单清单或分点文案（支持 第1所/1./①/大类标题/评论区关键词自动识别）..."></textarea>
         <div class="grid2">
+          <label class="mini">模板风格
+            <select id="draftTemplateMode">
+              <option value="cards">🗂️ 极简学术卡片（双栏）</option>
+              <option value="ranking-table">📊 冰蓝降分排行表（新模板）</option>
+            </select>
+          </label>
           <label class="mini">画幅比例
             <select id="draftAspect">
               <option value="3:4">3:4 (1080×1440 小红书/抖音)</option>
               <option value="9:16">9:16 (1080×1920 竖屏全屏)</option>
             </select>
           </label>
+        </div>
+        <div class="grid2">
           <label class="mini">目标总时长
             <select id="draftDuration">
               <option value="16">16 秒（极速）</option>
@@ -212,17 +221,15 @@
               <option value="45">45 秒（详细）</option>
             </select>
           </label>
-        </div>
-        <div class="grid2">
           <label class="mini">配色策略
             <select id="draftThemeMode">
               <option value="auto" selected>✨ 随文案自动配色</option>
             </select>
           </label>
-          <label class="mini">评论区关键词（选填）
-            <input type="text" id="draftCta" placeholder="留空自动从文案提取" />
-          </label>
         </div>
+        <label class="mini">评论区关键词（选填，留空自动从文案提取）
+          <input type="text" id="draftCta" placeholder="例如：中外合办 / 降分榜" />
+        </label>
         <div class="row">
           <button id="btnGenerate" class="primary" style="flex:1;padding:10px 12px;">✨ 一键自动生成</button>
           <button id="btnCopyPrompt" class="accent" style="padding:10px 12px;">📋 复制AI接管口令</button>
@@ -365,6 +372,7 @@
         aspect: document.getElementById('draftAspect').value,
         targetDuration: Number(document.getElementById('draftDuration').value) || 18,
         themeMode: document.getElementById('draftThemeMode').value,
+        templateMode: document.getElementById('draftTemplateMode').value,
         ctaKeyword: document.getElementById('draftCta').value.trim(),
       };
     }
@@ -561,7 +569,16 @@
     }
 
     // 示例文案
+    document.getElementById('btnDemoRank').addEventListener('click', () => {
+      document.getElementById('draftTemplateMode').value = 'ranking-table';
+      document.getElementById('draftThemeMode').value = 'ice-blue-red';
+      document.getElementById('draftDuration').value = '18';
+      document.getElementById('draftTitle').value = '985 中外合作降分榜';
+      document.getElementById('scriptInput').value = `01 上海交通大学 电子信息类 675 9.8万 13\n02 北航 理科试验班类 658 5万\n03 同济大学 机械类 654 2.1万 7\n04 西安交大 电气工程及其自动化 648 15万 22\n05 浙大医学院 生物医学 639 16万\n06 华中科大 软件工程 634 8万 18\n07 电子科大 电子信息工程 631 6万 15\n08 东南大学 自动化 629 7.5万 19\n09 北理工 会计学 626 6.8万\n10 厦门大学 数学与应用数学 623 9万 21\n11 哈工大(威海) 计算机科学与技术 620 8万 24\n12 华南理工 智能制造工程 618 9.5万 16\n13 武汉大学 建筑学 596 7.2万 58\n14 中国农大 传播学 594 -\n15 西北农林 园艺 575 7万 14`;
+    });
+
     document.getElementById('btnDemoAi').addEventListener('click', () => {
+      document.getElementById('draftTemplateMode').value = 'cards';
       document.getElementById('draftTitle').value = '2027必装8大AI效率神器';
       document.getElementById('draftThemeMode').value = 'auto';
       document.getElementById('draftDuration').value = '18';
@@ -569,6 +586,7 @@
     });
 
     document.getElementById('btnDemoEdu').addEventListener('click', () => {
+      document.getElementById('draftTemplateMode').value = 'cards';
       document.getElementById('draftTitle').value = '16所中外合办全景速查';
       document.getElementById('draftThemeMode').value = 'auto';
       document.getElementById('draftDuration').value = '16';

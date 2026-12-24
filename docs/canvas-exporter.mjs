@@ -615,51 +615,131 @@ export function drawProjectFrame(ctx, project, themes, tRaw) {
 
   const padX = is34 ? 40 : 48;
   const padTop = is34 ? 36 : 62;
-  const headerH = is34 ? 154 : 220;
+  const isRankingHeader = project?.meta?.headerStyle === 'ranking';
+  const headerH = isRankingHeader ? (is34 ? 210 : 284) : (is34 ? 154 : 220);
   const footerH = is34 ? 74 : 112;
   const padBot = is34 ? 26 : 42;
   const innerW = W - padX * 2;
 
   // 顶部固定区
   ctx.textBaseline = 'top';
-  ctx.textAlign = 'left';
-  ctx.font = `700 ${is34 ? 22 : 25}px ${FONT_STACK}`;
-  ctx.fillStyle = tv.primary;
-  ctx.fillText(page?.eyebrow || '', padX, padTop);
+  if (isRankingHeader) {
+    // 复刻降分榜头部：左上蓝胶囊 + 右上页码 + 居中双色超大标题 + 副标题 + 红框公式条
+    const badgeTxt = page?.eyebrow || project?.meta?.eyebrowBadge || '2026 数据榜单';
+    const bFont = is34 ? 22 : 26;
+    ctx.font = `800 ${bFont}px ${FONT_STACK}`;
+    const bw = ctx.measureText(badgeTxt).width + 40;
+    const bh = bFont + 14;
+    roundRect(ctx, padX, padTop, bw, bh, bh / 2);
+    ctx.fillStyle = tv.primary;
+    ctx.fill();
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText(badgeTxt, padX + 20, padTop + 7);
 
-  ctx.textAlign = 'right';
-  ctx.font = `800 ${is34 ? 26 : 32}px ${FONT_STACK}`;
-  ctx.fillStyle = tv.primaryInk;
-  ctx.fillText(page?.pageLabel || `${String(activeIdx + 1).padStart(2, '0')} / ${String(pages.length).padStart(2, '0')}`, W - padX, padTop - 2);
+    ctx.textAlign = 'right';
+    ctx.font = `700 ${is34 ? 26 : 32}px ${FONT_STACK}`;
+    ctx.fillStyle = tv.mutedInk;
+    ctx.fillText(page?.pageLabel || `${activeIdx + 1}/${pages.length}`, W - padX, padTop + 6);
 
-  ctx.textAlign = 'left';
-  ctx.font = `900 ${is34 ? 50 : 62}px ${FONT_STACK}`;
-  ctx.fillStyle = tv.titleInk;
-  ctx.fillText(project?.meta?.title || '', padX, padTop + (is34 ? 36 : 48));
+    const tFont = is34 ? 62 : 74;
+    ctx.font = `900 ${tFont}px ${FONT_STACK}`;
+    const t1 = String(project?.meta?.title || '');
+    const t2 = String(project?.meta?.titleAccent || '');
+    const gapTitle = t2 ? 14 : 0;
+    const w1 = ctx.measureText(t1).width;
+    const w2 = t2 ? ctx.measureText(t2).width : 0;
+    const startX = (W - (w1 + gapTitle + w2)) / 2;
+    const titleY = padTop + bh + (is34 ? 12 : 16);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = tv.primaryInk;
+    ctx.fillText(t1, startX, titleY);
+    if (t2) {
+      ctx.fillStyle = tv.accent;
+      ctx.fillText(t2, startX + w1 + gapTitle, titleY);
+    }
 
-  const divY = padTop + (is34 ? 102 : 138);
-  ctx.fillStyle = tv.cardBorder;
-  ctx.fillRect(padX, divY, innerW, 2);
+    const subY = titleY + tFont + (is34 ? 12 : 16);
+    const subTxt = String(project?.meta?.subtitle || '');
+    if (subTxt) {
+      const sFont = is34 ? 20 : 23;
+      const parts = subTxt.split('·');
+      ctx.font = `800 ${sFont}px ${FONT_STACK}`;
+      const p0 = parts.length > 1 ? `${parts[0].trim()} · ` : subTxt;
+      const pRest = parts.length > 1 ? parts.slice(1).join('·').trim() : '';
+      const wp0 = ctx.measureText(p0).width;
+      ctx.font = `600 ${sFont}px ${FONT_STACK}`;
+      const wpRest = pRest ? ctx.measureText(pRest).width : 0;
+      const sx = (W - wp0 - wpRest) / 2;
+      ctx.font = `800 ${sFont}px ${FONT_STACK}`;
+      ctx.fillStyle = tv.primary;
+      ctx.fillText(p0, sx, subY);
+      if (pRest) {
+        ctx.font = `600 ${sFont}px ${FONT_STACK}`;
+        ctx.fillStyle = tv.primaryInk;
+        ctx.fillText(pRest, sx + wp0, subY);
+      }
+    }
 
-  const legY = divY + (is34 ? 13 : 18);
-  const legFont = is34 ? 18.5 : 20.5;
-  ctx.font = `500 ${legFont}px ${FONT_STACK}`;
-  ctx.fillStyle = tv.mutedInk;
-  let lx = padX;
-  const s1 = `${project?.meta?.legend || ''}  |  `;
-  ctx.fillText(s1, lx, legY);
-  lx += ctx.measureText(s1).width;
-  ctx.font = `700 ${legFont}px ${FONT_STACK}`;
-  ctx.fillStyle = tv.primary;
-  const s2 = `${project?.meta?.legendTeal || ''}`;
-  ctx.fillText(s2, lx, legY);
-  lx += ctx.measureText(s2).width;
-  ctx.fillStyle = tv.mutedInk;
-  const s3 = '  ·  ';
-  ctx.fillText(s3, lx, legY);
-  lx += ctx.measureText(s3).width;
-  ctx.fillStyle = tv.accent;
-  ctx.fillText(project?.meta?.legendAmber || '', lx, legY);
+    const fTxt = String(project?.meta?.formula || '');
+    if (fTxt) {
+      const fFont = is34 ? 16.5 : 19;
+      ctx.font = `600 ${fFont}px ${FONT_STACK}`;
+      const fw = Math.min(innerW, ctx.measureText(fTxt).width + 36);
+      const fh = fFont + 12;
+      const fx = (W - fw) / 2;
+      const fy = subY + (is34 ? 32 : 40);
+      roundRect(ctx, fx, fy, fw, fh, fh / 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.fill();
+      ctx.strokeStyle = tv.accentBorder;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = tv.accent;
+      ctx.fillText(fTxt, W / 2, fy + 6);
+      ctx.textAlign = 'left';
+    }
+  } else {
+    ctx.textAlign = 'left';
+    ctx.font = `700 ${is34 ? 22 : 25}px ${FONT_STACK}`;
+    ctx.fillStyle = tv.primary;
+    ctx.fillText(page?.eyebrow || '', padX, padTop);
+
+    ctx.textAlign = 'right';
+    ctx.font = `800 ${is34 ? 26 : 32}px ${FONT_STACK}`;
+    ctx.fillStyle = tv.primaryInk;
+    ctx.fillText(page?.pageLabel || `${String(activeIdx + 1).padStart(2, '0')} / ${String(pages.length).padStart(2, '0')}`, W - padX, padTop - 2);
+
+    ctx.textAlign = 'left';
+    ctx.font = `900 ${is34 ? 50 : 62}px ${FONT_STACK}`;
+    ctx.fillStyle = tv.titleInk;
+    ctx.fillText(project?.meta?.title || '', padX, padTop + (is34 ? 36 : 48));
+
+    const divY = padTop + (is34 ? 102 : 138);
+    ctx.fillStyle = tv.cardBorder;
+    ctx.fillRect(padX, divY, innerW, 2);
+
+    const legY = divY + (is34 ? 13 : 18);
+    const legFont = is34 ? 18.5 : 20.5;
+    ctx.font = `500 ${legFont}px ${FONT_STACK}`;
+    ctx.fillStyle = tv.mutedInk;
+    let lx = padX;
+    const s1 = `${project?.meta?.legend || ''}  |  `;
+    ctx.fillText(s1, lx, legY);
+    lx += ctx.measureText(s1).width;
+    ctx.font = `700 ${legFont}px ${FONT_STACK}`;
+    ctx.fillStyle = tv.primary;
+    const s2 = `${project?.meta?.legendTeal || ''}`;
+    ctx.fillText(s2, lx, legY);
+    lx += ctx.measureText(s2).width;
+    ctx.fillStyle = tv.mutedInk;
+    const s3 = '  ·  ';
+    ctx.fillText(s3, lx, legY);
+    lx += ctx.measureText(s3).width;
+    ctx.fillStyle = tv.accent;
+    ctx.fillText(project?.meta?.legendAmber || '', lx, legY);
+  }
 
   // 中部主体区
   const bodyX = padX;
@@ -782,26 +862,149 @@ export function drawProjectFrame(ctx, project, themes, tRaw) {
       if (page.compareCard) {
         animateDraw(page.compareCard.order ?? 3, () => drawCompareCard(ctx, page.compareCard, { x: bodyX, y: bodyY + topH + ovH + gap * 2, w: bodyW, h: cmpH }, tv, is34));
       }
+    } else if (layout === 'ranking-table') {
+      const cols = page.columns || ['院校 / 专业', '投档分', '学费', '降分'];
+      const colDropW = is34 ? 100 : 104;
+      const colExtraW = is34 ? 104 : 106;
+      const colScoreW = is34 ? 122 : 126;
+      const colDropX = bodyX + bodyW - 18;
+      const colExtraCx = colDropX - colDropW - colExtraW / 2;
+      const colScoreCx = colDropX - colDropW - colExtraW - colScoreW / 2;
+
+      // 表头行
+      const thH = is34 ? 44 : 50;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.font = `800 ${is34 ? 22 : 24}px ${FONT_STACK}`;
+      ctx.fillStyle = tv.primaryInk;
+      ctx.fillText(cols[0] || '', bodyX + 18, bodyY + thH / 2);
+
+      ctx.textAlign = 'center';
+      ctx.fillText(cols[1] || '', colScoreCx, bodyY + thH / 2);
+      ctx.fillText(cols[2] || '', colExtraCx, bodyY + thH / 2);
+
+      // 朱红实心表头徽章
+      const dTxt = cols[3] || '降分';
+      const dw = ctx.measureText(dTxt).width + 34;
+      const dh = is34 ? 36 : 40;
+      roundRect(ctx, colDropX - dw, bodyY + (thH - dh) / 2, dw, dh, 10);
+      ctx.fillStyle = tv.accent;
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = `900 ${is34 ? 22 : 24}px ${FONT_STACK}`;
+      ctx.fillText(dTxt, colDropX - dw / 2, bodyY + thH / 2 + 1);
+
+      // 固定槽位斑马纹圆角长条
+      const slotCount = Number(page.slots) || (is34 ? 12 : 18);
+      const rowsTop = bodyY + thH + 8;
+      const gap = is34 ? 8 : 9;
+      const rowH = (bodyH - thH - 8 - gap * (slotCount - 1)) / slotCount;
+      const dataRows = page.rows || [];
+
+      for (let i = 0; i < slotCount; i++) {
+        const ry = rowsTop + i * (rowH + gap);
+        roundRect(ctx, bodyX, ry, bodyW, rowH, 11);
+        ctx.fillStyle = i % 2 === 1 ? tv.primarySoftBg : 'rgba(255,255,255,0.96)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(11, 99, 246, 0.08)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        const r = dataRows[i];
+        if (!r) continue;
+        const enterStart = 0.04 + (r.order ?? i) * stagger;
+        const p = clamp01((localT - enterStart) / enterDur);
+        const e = easeOutCubic(p);
+        const alpha = e * (1 - exitFactor);
+        if (alpha <= 0.01) continue;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(0, (1 - e) * 6);
+        const midY = ry + rowH / 2 + 1;
+        ctx.textBaseline = 'middle';
+
+        // 序号
+        ctx.textAlign = 'right';
+        ctx.font = `700 ${is34 ? 20 : 21}px ${FONT_STACK}`;
+        ctx.fillStyle = '#8EA3BC';
+        ctx.fillText(String(r.num ?? String(i + 1).padStart(2, '0')), bodyX + 54, midY);
+
+        // 校名 + 亮蓝专业
+        const maxNameRight = colScoreCx - colScoreW / 2 - 12;
+        ctx.textAlign = 'left';
+        ctx.font = `700 ${is34 ? 24 : 25}px ${FONT_STACK}`;
+        ctx.fillStyle = tv.primaryInk;
+        const schoolStr = String(r.school || '');
+        const sx = bodyX + 66;
+        ctx.fillText(schoolStr, sx, midY);
+        const sw = ctx.measureText(schoolStr).width;
+        if (r.major) {
+          ctx.font = `600 ${is34 ? 24 : 25}px ${FONT_STACK}`;
+          ctx.fillStyle = tv.primary;
+          let mStr = String(r.major);
+          const avail = Math.max(40, maxNameRight - (sx + sw + 10));
+          while (mStr.length > 2 && ctx.measureText(mStr).width > avail) {
+            mStr = mStr.slice(0, -1);
+          }
+          if (mStr !== String(r.major)) mStr += '…';
+          ctx.fillText(mStr, sx + sw + 10, midY);
+        }
+
+        // 投档分（纯黑特粗）
+        ctx.textAlign = 'center';
+        ctx.font = `900 ${is34 ? 31 : 32}px ${FONT_STACK}`;
+        ctx.fillStyle = '#081226';
+        ctx.fillText(String(r.score ?? ''), colScoreCx, midY);
+
+        // 学费
+        const extraStr = String(r.extra ?? '-').trim();
+        ctx.font = `600 ${is34 ? 21 : 22}px ${FONT_STACK}`;
+        ctx.fillStyle = extraStr === '-' ? '#9BB0C9' : tv.primary;
+        ctx.fillText(extraStr, colExtraCx, midY);
+
+        // 降分徽章（留空不画框）
+        const hasDrop = r.drop !== undefined && r.drop !== null && String(r.drop).trim() !== '';
+        if (hasDrop) {
+          const dt = String(r.drop);
+          ctx.font = `900 ${is34 ? 25 : 26}px ${FONT_STACK}`;
+          const bpw = Math.max(is34 ? 68 : 72, ctx.measureText(dt).width + 22);
+          const bph = Math.min(rowH - 12, is34 ? 42 : 44);
+          roundRect(ctx, colDropX - bpw, ry + (rowH - bph) / 2, bpw, bph, 9);
+          ctx.fillStyle = tv.accentSoftBg;
+          ctx.fill();
+          ctx.strokeStyle = tv.accentBorder;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.fillStyle = tv.accent;
+          ctx.textAlign = 'center';
+          ctx.fillText(dt, colDropX - bpw / 2, ry + rowH / 2 + 1);
+        }
+        ctx.restore();
+      }
     }
   }
 
   // 底部进度条与口径
   const footY = H - footerH - padBot + 8;
-  roundRect(ctx, padX, footY, innerW, 4, 2);
-  ctx.fillStyle = tv.cardBorder;
-  ctx.fill();
-  const pw = Math.max(0, Math.min(innerW, innerW * (t / totalDuration)));
-  if (pw > 0) {
-    roundRect(ctx, padX, footY, pw, 4, 2);
-    ctx.fillStyle = tv.primary;
+  if (!isRankingHeader) {
+    roundRect(ctx, padX, footY, innerW, 4, 2);
+    ctx.fillStyle = tv.cardBorder;
     ctx.fill();
+    const pw = Math.max(0, Math.min(innerW, innerW * (t / totalDuration)));
+    if (pw > 0) {
+      roundRect(ctx, padX, footY, pw, 4, 2);
+      ctx.fillStyle = tv.primary;
+      ctx.fill();
+    }
   }
   ctx.textBaseline = 'top';
-  ctx.textAlign = 'left';
-  ctx.font = `450 ${is34 ? 15.5 : 18}px ${FONT_STACK}`;
+  ctx.textAlign = isRankingHeader ? 'center' : 'left';
+  ctx.font = `450 ${isRankingHeader ? (is34 ? 16 : 19) : (is34 ? 15.5 : 18)}px ${FONT_STACK}`;
   ctx.fillStyle = tv.mutedInk;
   const footLines = wrapLines(ctx, project?.meta?.footer || '', innerW, 3);
-  drawTextLines(ctx, footLines, padX, footY + 13, is34 ? 22 : 27);
+  drawTextLines(ctx, footLines, isRankingHeader ? W / 2 : padX, footY + 13, is34 ? 23 : 27);
+  ctx.textAlign = 'left';
 }
 
 function triggerDownload(blob, filename) {

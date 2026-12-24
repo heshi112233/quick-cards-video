@@ -172,5 +172,34 @@
       "bodyInk": "#293830",
       "mutedInk": "#596E62"
     }
+  },
+  "ice-blue-red": {
+    "name": "冰蓝朱红 · 榜单排行",
+    "desc": "清爽高密，复刻高考降分榜/排行榜斑马纹长条风",
+    "swatch": ["#0B63F6", "#F03B20", "#DCEEFF"],
+    "vars": {
+      "bgTop": "#F6FBFF",
+      "bgMid": "#DFEFFD",
+      "bgBot": "#B6D9F8",
+      "cardBg": "#FFFFFF",
+      "cardBorder": "rgba(11, 99, 246, 0.14)",
+      "cardShadow": "0 6px 18px rgba(10, 29, 61, 0.06)",
+      "primary": "#0B63F6",
+      "primaryDeep": "#0A58DA",
+      "primaryInk": "#0A1D3D",
+      "primarySoftBg": "#E6F2FC",
+      "primarySoftInk": "#0B5ED7",
+      "accent": "#F03B20",
+      "accentSoftBg": "#FFEBE7",
+      "accentBorder": "#F37864",
+      "darkCardFrom": "#0B63F6",
+      "darkCardTo": "#0A2A66",
+      "darkCardSub": "#DCEBFF",
+      "darkCardBadgeBg": "#FDE68A",
+      "darkCardBadgeInk": "#92400E",
+      "titleInk": "#0A1D3D",
+      "bodyInk": "#1E293B",
+      "mutedInk": "#4E6B8A"
+    }
   }
 }

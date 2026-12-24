@@ -1,0 +1,99 @@
+{
+  "meta": {
+    "aspect": "3:4",
+    "width": 1080,
+    "height": 1440,
+    "fps": 30,
+    "theme": "ice-blue-red",
+    "headerStyle": "ranking",
+    "eyebrowBadge": "2026 山东高考",
+    "title": "985 中外合作",
+    "titleAccent": "降分榜",
+    "subtitle": "985 · 按投档分从高到低 · 675-575 分 · 精选 35 项 · 含真实抄录样本",
+    "formula": "降分 = 本校普通批同专业（无同名取同专业类）最低分 - 中外合作投档分",
+    "legend": "示例数据供模板排版演示",
+    "legendTeal": "蓝字 = 专业/学费",
+    "legendAmber": "红框 = 降分差值",
+    "footer": "降分 = 本校普通批同专业（无同名取同专业类）最低分 - 中外合作投档分\n留空表示无普通批对照 · 学费为国内段年费，「-」为数据源待定",
+    "outputFile": "985中外合作降分榜_3x4_18s.mp4"
+  },
+  "pages": [
+    {
+      "id": "page01",
+      "pageLabel": "1/3",
+      "eyebrow": "2026 山东高考",
+      "duration": 6.0,
+      "layout": "ranking-table",
+      "slots": 12,
+      "stagger": 0.11,
+      "cardEnterDuration": 0.24,
+      "exitDuration": 0.22,
+      "columns": ["院校 / 专业", "投档分", "学费", "降分"],
+      "rows": [
+        { "num": "01", "school": "上海交通大学", "major": "电子信息类", "score": "675", "extra": "9.8万", "drop": "13", "order": 0 },
+        { "num": "02", "school": "北航", "major": "理科试验班类", "score": "658", "extra": "5万", "drop": "", "order": 1 },
+        { "num": "03", "school": "同济大学", "major": "机械类", "score": "654", "extra": "2.1万", "drop": "7", "order": 2 },
+        { "num": "04", "school": "西安交大", "major": "电气工程及其自动化", "score": "648", "extra": "15万", "drop": "22", "order": 3 },
+        { "num": "05", "school": "浙大医学院", "major": "生物医学", "score": "639", "extra": "16万", "drop": "", "order": 4 },
+        { "num": "06", "school": "华中科大", "major": "软件工程", "score": "634", "extra": "8万", "drop": "18", "order": 5 },
+        { "num": "07", "school": "电子科大", "major": "电子信息工程", "score": "631", "extra": "6万", "drop": "15", "order": 6 },
+        { "num": "08", "school": "东南大学", "major": "自动化", "score": "629", "extra": "7.5万", "drop": "19", "order": 7 },
+        { "num": "09", "school": "北理工", "major": "会计学", "score": "626", "extra": "6.8万", "drop": "", "order": 8 },
+        { "num": "10", "school": "厦门大学", "major": "数学与应用数学", "score": "623", "extra": "9万", "drop": "21", "order": 9 },
+        { "num": "11", "school": "哈工大(威海)", "major": "计算机科学与技术", "score": "620", "extra": "8万", "drop": "24", "order": 10 },
+        { "num": "12", "school": "华南理工", "major": "智能制造工程", "score": "618", "extra": "9.5万", "drop": "16", "order": 11 }
+      ]
+    },
+    {
+      "id": "page02",
+      "pageLabel": "2/3",
+      "eyebrow": "2026 山东高考",
+      "duration": 6.0,
+      "layout": "ranking-table",
+      "slots": 12,
+      "stagger": 0.11,
+      "cardEnterDuration": 0.24,
+      "exitDuration": 0.22,
+      "columns": ["院校 / 专业", "投档分", "学费", "降分"],
+      "rows": [
+        { "num": "13", "school": "四川大学", "major": "材料科学与工程", "score": "614", "extra": "6.5万", "drop": "20", "order": 0 },
+        { "num": "14", "school": "中南大学", "major": "土木工程", "score": "611", "extra": "6万", "drop": "14", "order": 1 },
+        { "num": "15", "school": "湖南大学", "major": "金融学", "score": "609", "extra": "7万", "drop": "23", "order": 2 },
+        { "num": "16", "school": "吉林大学", "major": "车辆工程", "score": "606", "extra": "6.2万", "drop": "17", "order": 3 },
+        { "num": "17", "school": "重庆大学", "major": "经济学", "score": "604", "extra": "5.8万", "drop": "", "order": 4 },
+        { "num": "18", "school": "大连理工", "major": "化学工程与工艺", "score": "602", "extra": "6.5万", "drop": "26", "order": 5 },
+        { "num": "19", "school": "东北大学", "major": "生物医学工程", "score": "601", "extra": "5.6万", "drop": "29", "order": 6 },
+        { "num": "20", "school": "中国海洋", "major": "法学", "score": "600", "extra": "7.5万", "drop": "12", "order": 7 },
+        { "num": "21", "school": "山大(威海)", "major": "经济学", "score": "597", "extra": "8.5万", "drop": "", "order": 8 },
+        { "num": "22", "school": "中国海大", "major": "计算机科学与技术", "score": "596", "extra": "7万", "drop": "35", "order": 9 },
+        { "num": "23", "school": "山大(威海)", "major": "国际经济与贸易", "score": "596", "extra": "8.5万", "drop": "", "order": 10 },
+        { "num": "24", "school": "武汉大学", "major": "建筑学", "score": "596", "extra": "7.2万", "drop": "58", "order": 11 }
+      ]
+    },
+    {
+      "id": "page03",
+      "pageLabel": "3/3",
+      "eyebrow": "2026 山东高考",
+      "duration": 6.0,
+      "layout": "ranking-table",
+      "slots": 12,
+      "stagger": 0.11,
+      "cardEnterDuration": 0.24,
+      "exitDuration": 0,
+      "columns": ["院校 / 专业", "投档分", "学费", "降分"],
+      "rows": [
+        { "num": "25", "school": "中国农大", "major": "传播学", "score": "594", "extra": "-", "drop": "", "order": 0 },
+        { "num": "26", "school": "大工(盘锦)", "major": "药学", "score": "594", "extra": "8.5万", "drop": "", "order": 1 },
+        { "num": "27", "school": "山大(威海)", "major": "供应链管理", "score": "593", "extra": "8.5万", "drop": "", "order": 2 },
+        { "num": "28", "school": "大工(盘锦)", "major": "环境生态工程", "score": "592", "extra": "8.5万", "drop": "", "order": 3 },
+        { "num": "29", "school": "中央民族大学", "major": "环境科学", "score": "591", "extra": "8万", "drop": "", "order": 4 },
+        { "num": "30", "school": "兰州大学", "major": "生物制药", "score": "589", "extra": "9万", "drop": "", "order": 5 },
+        { "num": "31", "school": "东北大学(秦皇岛)", "major": "应用统计学", "score": "588", "extra": "5.6万", "drop": "33", "order": 6 },
+        { "num": "32", "school": "中国农大", "major": "农林经济管理", "score": "588", "extra": "-", "drop": "37", "order": 7 },
+        { "num": "33", "school": "西北农林", "major": "农林经济管理", "score": "588", "extra": "7万", "drop": "25", "order": 8 },
+        { "num": "34", "school": "中国海大", "major": "物理学", "score": "583", "extra": "7.5万", "drop": "40", "order": 9 },
+        { "num": "35", "school": "西北农林", "major": "园艺", "score": "575", "extra": "7万", "drop": "14", "order": 10 }
+      ]
+    }
+  ]
+}
