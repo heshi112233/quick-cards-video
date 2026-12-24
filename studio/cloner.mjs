@@ -233,12 +233,251 @@ function buildThemeOverrides(bgTop, bgMid, bgBot, primary, accent) {
   };
 }
 
-function buildSampleProject(tpl) {
-  const isRanking = tpl.baseLayout === 'ranking-table';
+export const BUILTIN_LAYOUTS = [
+  { id: 'cards', name: '双栏数据卡片' },
+  { id: 'ranking-table', name: '多列斑马纹排行表' },
+  { id: 'bar-chart', name: '横向进度条对比榜' },
+  { id: 'split-compare', name: '左右双栏 PK 对比' },
+  { id: 'grid-3col', name: '三栏紧凑速查矩阵' },
+  { id: 'editorial-list', name: '杂志大序号色条清单' },
+];
+
+/**
+ * 免 Key 画面水平/垂直投影版式结构识别
+ */
+function detectLayoutFromImageData(data, w, h) {
+  const yStart = Math.floor(h * 0.20);
+  const yEnd = Math.floor(h * 0.86);
+  const rowDiffs = [];
+  for (let y = yStart + 1; y < yEnd; y++) {
+    let diffSum = 0;
+    for (let x = 6; x < w - 6; x += 2) {
+      const i1 = (y * w + x) * 4;
+      const i0 = ((y - 1) * w + x) * 4;
+      diffSum += Math.abs(data[i1] - data[i0]) + Math.abs(data[i1 + 1] - data[i0 + 1]) + Math.abs(data[i1 + 2] - data[i0 + 2]);
+    }
+    rowDiffs.push(diffSum / ((w - 12) / 2));
+  }
+  // 统计水平边缘峰数量（规律性横行）
+  let peaks = 0;
+  for (let i = 2; i < rowDiffs.length - 2; i++) {
+    if (rowDiffs[i] > 30 && rowDiffs[i] >= rowDiffs[i - 1] && rowDiffs[i] >= rowDiffs[i + 1]) {
+      peaks++;
+      i += 3;
+    }
+  }
+  // 检测垂直分栏缝隙（33%/66% 双缝 vs 50% 单缝）
+  const avgColLum = (xCenter) => {
+    let sum = 0, cnt = 0;
+    for (let y = yStart; y < yEnd; y += 2) {
+      for (let dx = -2; dx <= 2; dx++) {
+        const x = clamp(xCenter + dx, 0, w - 1);
+        const i = (y * w + x) * 4;
+        sum += luminance(data[i], data[i + 1], data[i + 2]);
+        cnt++;
+      }
+    }
+    return sum / Math.max(1, cnt);
+  };
+  const midLum = avgColLum(Math.floor(w * 0.5));
+  const c1Lum = avgColLum(Math.floor(w * 0.333));
+  const c2Lum = avgColLum(Math.floor(w * 0.666));
+  const bodySampleLum = avgColLum(Math.floor(w * 0.2));
+
+  // 左右半区色相差（判断是否红黑/PK 对比）
+  let lH = { r: 0, g: 0, b: 0, n: 0 }, rH = { r: 0, g: 0, b: 0, n: 0 };
+  for (let y = yStart; y < yEnd; y += 3) {
+    for (let x = 4; x < w - 4; x += 3) {
+      const i = (y * w + x) * 4;
+      const hsl = rgbToHsl(data[i], data[i + 1], data[i + 2]);
+      if (hsl.s < 0.25 || hsl.l > 0.85 || hsl.l < 0.15) continue;
+      const t = x < w / 2 ? lH : rH;
+      t.r += data[i]; t.g += data[i + 1]; t.b += data[i + 2]; t.n++;
+    }
+  }
+  let lrHueDiff = 0;
+  if (lH.n > 10 && rH.n > 10) {
+    const lh = rgbToHsl(lH.r / lH.n, lH.g / lH.n, lH.b / lH.n).h;
+    const rh = rgbToHsl(rH.r / rH.n, rH.g / rH.n, rH.b / rH.n).h;
+    lrHueDiff = hueDistance(lh, rh);
+  }
+
+  // 检测高饱和横向进度条（中间区域出现水平连续高饱和色带）
+  let barRows = 0;
+  for (let y = yStart; y < yEnd; y += 2) {
+    let run = 0, maxRun = 0;
+    for (let x = Math.floor(w * 0.22); x < Math.floor(w * 0.82); x++) {
+      const i = (y * w + x) * 4;
+      const hsl = rgbToHsl(data[i], data[i + 1], data[i + 2]);
+      if (hsl.s > 0.35 && hsl.l > 0.2 && hsl.l < 0.72) { run++; maxRun = Math.max(maxRun, run); }
+      else run = 0;
+    }
+    if (maxRun >= w * 0.14) barRows++;
+  }
+
+  // 规则判定优先级
+  if (Math.abs(c1Lum - bodySampleLum) > 12 && Math.abs(c2Lum - bodySampleLum) > 12 && peaks >= 3 && peaks <= 8) {
+    return { detectedLayout: 'grid-3col', reason: '检测到三列垂直网格结构，自动匹配「三栏紧凑速查矩阵」' };
+  }
+  if (lrHueDiff > 45 && Math.abs(midLum - bodySampleLum) > 8) {
+    return { detectedLayout: 'split-compare', reason: '检测到左右双栏高色差对比结构，自动匹配「左右双栏 PK 对比」' };
+  }
+  if (peaks >= 9 && barRows < 4) {
+    return { detectedLayout: 'ranking-table', reason: `检测到高密度横向条纹（${peaks} 行），自动匹配「多列斑马纹排行表」` };
+  }
+  if (barRows >= 5 && peaks >= 4) {
+    return { detectedLayout: 'bar-chart', reason: '检测到多行横向高饱和色条，自动匹配「横向进度条对比榜」' };
+  }
+  if (peaks >= 4 && peaks <= 8 && Math.abs(midLum - bodySampleLum) < 6) {
+    return { detectedLayout: 'editorial-list', reason: '检测到通栏卡片列表结构，自动匹配「杂志大序号色条清单」' };
+  }
+  return { detectedLayout: 'cards', reason: '检测到均衡双栏卡片结构，自动匹配「双栏数据卡片」' };
+}
+
+export function buildSampleProject(tpl) {
+  const layout = tpl.baseLayout || 'cards';
+  const isRanking = layout === 'ranking-table';
   const aspect = tpl.aspect || '3:4';
   const width = 1080;
   const height = aspect === '9:16' ? 1920 : 1440;
   const sm = tpl.sampleMeta || {};
+
+  if (layout === 'custom-html' && tpl.customHtml) {
+    return {
+      meta: {
+        aspect, width, height, fps: 30, quality: '2k',
+        theme: tpl.theme,
+        headerStyle: tpl.headerStyle || 'standard',
+        title: sm.title || tpl.name,
+        titleAccent: sm.titleAccent || '',
+        subtitle: sm.subtitle || 'AI 自由版式复刻预览',
+        eyebrowBadge: sm.eyebrowBadge || '自由版式',
+        footer: sm.footer || '保存为模板后粘贴任意新文案即可套用此自由版式！',
+      },
+      pages: [{
+        id: 'page01',
+        pageLabel: '1/1',
+        eyebrow: sm.eyebrowBadge || '自由版式',
+        duration: 6,
+        layout: 'custom-html',
+        stagger: 0.12,
+        cardEnterDuration: 0.28,
+        exitDuration: 0,
+        customTemplate: JSON.parse(JSON.stringify(tpl.customHtml)),
+        items: Array.isArray(tpl.sampleItems) && tpl.sampleItems.length ? tpl.sampleItems : [
+          { num: '01', title: '示例核心项一', sub: '高价值方向', metric: '98%', tag: '首选', desc: '这是 AI 自由版式复刻生成的示例数据槽位。', order: 0 },
+          { num: '02', title: '示例核心项二', sub: '热门紧缺', metric: '92%', tag: '热选', desc: '粘贴新文案后会自动替换此处所有内容。', order: 1 },
+          { num: '03', title: '示例核心项三', sub: '高性价比', metric: '86%', tag: '稳妥', desc: '保留原视频整体结构、字号层级与装饰。', order: 2 },
+          { num: '04', title: '示例核心项四', sub: '潜力黑马', metric: '81%', tag: '推荐', desc: '支持直接导出 2K / 4K 超清 MP4。', order: 3 },
+        ],
+      }],
+    };
+  }
+
+  if (layout === 'bar-chart') {
+    return {
+      meta: {
+        aspect, width, height, fps: 30, quality: '2k', theme: tpl.theme, headerStyle: 'standard',
+        title: sm.title || tpl.name, legend: '复刻版式预览 · 横向进度条对比榜',
+        legendTeal: '渐变条 = 相对数值', legendAmber: '右侧胶囊 = 核心标签',
+        footer: sm.footer || '提示：当前为横向进度条对比榜预览，粘贴文案选中本模板一键生成。',
+      },
+      pages: [{
+        id: 'page01', pageLabel: '1/1', eyebrow: sm.eyebrowBadge || '数据对比榜', duration: 6,
+        layout: 'bar-chart', stagger: 0.11, cardEnterDuration: 0.24, exitDuration: 0,
+        items: [
+          { num: '01', title: '上海交通大学', sub: '电子信息类', pct: 98, value: '675', badge: '降13分', order: 0 },
+          { num: '02', title: '北京航空航天', sub: '理科试验班', pct: 88, value: '658', badge: '5万/年', order: 1 },
+          { num: '03', title: '同济大学', sub: '机械工程类', pct: 82, value: '654', badge: '降7分', order: 2 },
+          { num: '04', title: '西安交通大学', sub: '电气自动化', pct: 74, value: '648', badge: '降22分', order: 3 },
+          { num: '05', title: '华中科技大学', sub: '软件工程', pct: 64, value: '634', badge: '降18分', order: 4 },
+          { num: '06', title: '电子科技大学', sub: '电子信息', pct: 58, value: '631', badge: '降15分', order: 5 },
+          { num: '07', title: '东南大学', sub: '自动化类', pct: 52, value: '629', badge: '降19分', order: 6 },
+        ],
+      }],
+    };
+  }
+
+  if (layout === 'split-compare') {
+    return {
+      meta: {
+        aspect, width, height, fps: 30, quality: '2k', theme: tpl.theme, headerStyle: 'standard',
+        title: sm.title || tpl.name, legend: '复刻版式预览 · 左右双栏 PK 对比',
+        legendTeal: '左栏 = 优选推荐', legendAmber: '右栏 = 重点留意',
+        footer: sm.footer || '提示：当前为左右双栏对比版式预览，粘贴文案选中本模板一键生成。',
+      },
+      pages: [{
+        id: 'page01', pageLabel: '1/1', eyebrow: sm.eyebrowBadge || '左右双栏强对比', duration: 6,
+        layout: 'split-compare', stagger: 0.10, cardEnterDuration: 0.24, exitDuration: 0,
+        leftCol: {
+          title: '优选推荐（红榜）', tag: '建议冲',
+          items: [
+            { title: '性价比标杆项', badge: '首选', desc: '分数门槛友好，学费可控，出口去向亮眼。' },
+            { title: '就业对口方向', badge: '热门', desc: '龙头企业校招集中，毕业竞争力强。' },
+            { title: '双证官方项目', badge: '稳妥', desc: '教育部计划内统招，留服可认证有保障。' },
+            { title: '弹性转换学制', badge: '灵活', desc: '进可攻退可守，给孩子充足试错空间。' },
+          ],
+        },
+        rightCol: {
+          title: '重点留意（避坑）', tag: '需评估',
+          items: [
+            { title: '语言门槛偏高', badge: '注意', desc: '全英文授课节奏快，建议英语基础扎实再报。' },
+            { title: '总预算较紧张', badge: '成本', desc: '需提前算清 4 年学费与生活费总支出。' },
+            { title: '学业淘汰压力', badge: '硬核', desc: '理工强校课业重，数理薄弱需慎重选择。' },
+            { title: '非计划内项目', badge: '核验', desc: '报名前务必核实官方备案名单与认证资质。' },
+          ],
+        },
+      }],
+    };
+  }
+
+  if (layout === 'grid-3col') {
+    return {
+      meta: {
+        aspect, width, height, fps: 30, quality: '2k', theme: tpl.theme, headerStyle: 'standard',
+        title: sm.title || tpl.name, legend: '复刻版式预览 · 三栏紧凑速查矩阵',
+        legendTeal: '编号 = 快速索引', legendAmber: '色块 = 核心卖点',
+        footer: sm.footer || '提示：当前为三栏速查矩阵预览（3:4 一屏 9 格 / 9:16 一屏 12 格）。',
+      },
+      pages: [{
+        id: 'page01', pageLabel: '1/1', eyebrow: sm.eyebrowBadge || '一屏 9 项高密度速查', duration: 6,
+        layout: 'grid-3col', stagger: 0.08, cardEnterDuration: 0.22, exitDuration: 0,
+        items: [
+          { num: '01', tag: 'Top1', title: '上海纽约', metric: '总86万', desc: '美式通识小班，综评通道友好。', order: 0 },
+          { num: '02', tag: '科研', title: '昆山杜克', metric: '总84万', desc: '全美前十杜克，校测1抵4分。', order: 1 },
+          { num: '03', tag: '大湾区', title: '港中深', metric: '年16.2万', desc: '腾讯华为校招，广东顶尖热度。', order: 2 },
+          { num: '04', tag: '新工科', title: '港科广', metric: '年5-10万', desc: 'AI芯片新能源，英语≥120分。', order: 3 },
+          { num: '05', tag: '高奖', title: '港城莞', metric: '年11.5万', desc: '硬件前沿，最高160万奖学金。', order: 4 },
+          { num: '06', tag: '保研', title: '宁诺', metric: '年11万', desc: '纯正英式教学，具备保研资格。', order: 5 },
+          { num: '07', tag: '规模', title: '西浦', metric: '年9.9万', desc: '53个专业，93%申世界百强。', order: 6 },
+          { num: '08', tag: '传媒', title: '北师港浸', metric: '年11万', desc: '大湾区优势，可申香港工签。', order: 7 },
+          { num: '09', tag: '理工', title: '广以', metric: '年10.5万', desc: '硬核理工方向，海外深造率高。', order: 8 },
+        ],
+      }],
+    };
+  }
+
+  if (layout === 'editorial-list') {
+    return {
+      meta: {
+        aspect, width, height, fps: 30, quality: '2k', theme: tpl.theme, headerStyle: 'standard',
+        title: sm.title || tpl.name, legend: '复刻版式预览 · 杂志大序号色条清单',
+        legendTeal: '粗色条 = 视觉焦点', legendAmber: '右侧 = 核心数值标签',
+        footer: sm.footer || '提示：当前为杂志大序号通栏清单预览，适合干货与观点总结。',
+      },
+      pages: [{
+        id: 'page01', pageLabel: '1/1', eyebrow: sm.eyebrowBadge || '杂志风精选盘点', duration: 6,
+        layout: 'editorial-list', stagger: 0.12, cardEnterDuration: 0.26, exitDuration: 0,
+        items: [
+          { num: '01', title: '上海纽约大学', sub: '美式通识标杆', desc: '综评 A 档过特控线即录，适合综合能力突出的尖子生家庭。', metric: '86万', tag: '四年总学费', order: 0 },
+          { num: '02', title: '昆山杜克大学', sub: '科研深造强校', desc: '90% 毕业生申请海外名校硕博，校测 1 分可抵高考 4 分。', metric: '84万', tag: '四年总学费', order: 1 },
+          { num: '03', title: '香港中文大学（深圳）', sub: '大湾区就业顶配', desc: '腾讯华为大疆年年集中校招，综评名额多且门槛更友好。', metric: '16.2万', tag: '年学费', order: 2 },
+          { num: '04', title: '香港科技大学（广州）', sub: '新工科红利期', desc: '聚焦 AI、芯片与新能源前沿方向，硬性要求英语 ≥120 分。', metric: '5-10万', tag: '年学费', order: 3 },
+          { num: '05', title: '宁波诺丁汉大学', sub: '英式体系可保研', desc: '首所独立法人中外合办，同时兼具国内 985 保研与牛剑申研。', metric: '11万', tag: '年学费', order: 4 },
+        ],
+      }],
+    };
+  }
 
   if (isRanking) {
     const cols = Array.isArray(tpl.columns) && tpl.columns.length === 4 ? tpl.columns : ['名称 / 亮点', '核心指标', '参考值', '差值'];
@@ -350,11 +589,16 @@ export async function analyzeFramesLocally(frames, options = {}) {
 
   const buckets = new Map();
   let bgTops = [], bgMids = [], bgBots = [];
+  let layoutVotes = new Map();
+  let lastLayoutReason = '';
 
   for (const fr of activeFrames.slice(0, 4)) {
     const img = await loadImage(fr.dataUrl);
     ctx.drawImage(img, 0, 0, w, h);
     const { data } = ctx.getImageData(0, 0, w, h);
+    const det = detectLayoutFromImageData(data, w, h);
+    layoutVotes.set(det.detectedLayout, (layoutVotes.get(det.detectedLayout) || 0) + 1);
+    lastLayoutReason = det.reason;
 
     bgTops.push(averageBandColor(data, w, h, 0.02, 0.12));
     bgMids.push(averageBandColor(data, w, h, 0.44, 0.56));
@@ -405,16 +649,21 @@ export async function analyzeFramesLocally(frames, options = {}) {
   const accent = accentCluster ? accentCluster.hex : (primaryCluster && primaryCluster.hue < 45 ? '#0D8A82' : '#EF4444');
 
   const aspect = options.aspect || activeFrames[0].aspect || '3:4';
-  const baseLayout = options.baseLayout === 'ranking-table' ? 'ranking-table' : 'cards';
+  const autoLayout = [...layoutVotes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || 'cards';
+  const validLayouts = BUILTIN_LAYOUTS.map(x => x.id);
+  const baseLayout = (options.baseLayout && options.baseLayout !== 'auto' && validLayouts.includes(options.baseLayout))
+    ? options.baseLayout
+    : autoLayout;
   const headerStyle = baseLayout === 'ranking-table' ? 'ranking' : 'standard';
-  const name = String(options.name || '').trim() || `复刻${baseLayout === 'ranking-table' ? '排行表' : '卡片'} ${new Date().toTimeString().slice(0, 5)}`;
+  const layoutLabel = BUILTIN_LAYOUTS.find(x => x.id === baseLayout)?.name || '卡片';
+  const name = String(options.name || '').trim() || `复刻${layoutLabel.slice(0, 4)} ${new Date().toTimeString().slice(0, 5)}`;
 
   const overrides = buildThemeOverrides(bgTop, bgMid, bgBot, primary, accent);
   const tpl = {
     id: `tpl_${Date.now()}`,
     name,
     createdAt: new Date().toISOString(),
-    engine: 'local-color',
+    engine: 'local-layout+color',
     baseLayout,
     aspect,
     headerStyle,
@@ -430,7 +679,13 @@ export async function analyzeFramesLocally(frames, options = {}) {
     },
   };
   tpl.sampleProject = buildSampleProject(tpl);
-  return { template: tpl, palette: { bgTop, bgMid, bgBot, primary, accent }, engine: 'local-color' };
+  return {
+    template: tpl,
+    palette: { bgTop, bgMid, bgBot, primary, accent },
+    detectedLayout: autoLayout,
+    layoutReason: lastLayoutReason,
+    engine: 'local-layout+color',
+  };
 }
 
 /**
@@ -444,31 +699,56 @@ export async function analyzeFramesWithVisionAI(frames, aiConfig, options = {}) 
   if (!apiKey) return analyzeFramesLocally(activeFrames, options);
 
   const provider = aiConfig.provider === 'gemini' ? 'gemini' : 'openai';
+  const cloneMode = options.cloneMode || 'free-html';
   const baseLayoutHint = options.baseLayout || 'auto';
-  const prompt = `你是专业短视频视觉复刻设计师。请分析我提供的参考视频关键帧截图，精确提取它的视觉模板蓝图并仅输出严格 JSON（禁止输出多余解释）：
+
+  const freeHtmlPrompt = `你是顶级短视频视觉版式还原工程师。请深入观察参考视频截图的**整体版式构图**（顶部区域排版、主体分栏/列表/网格/对比/时间轴结构、装饰线条/色块/徽章、圆角阴影、留白比例、字号层级、字体气质与精准 HEX 配色），用 HTML+CSS **1:1 复刻其整体版式**为一份可套用新文案的声明式模板，仅输出严格 JSON（禁止输出多余解释）：
+{
+  "name": "简短中文版式名（≤10字）",
+  "aspect": "3:4 或 9:16",
+  "palette": { "bgTop": "#RRGGBB", "bgMid": "#RRGGBB", "bgBot": "#RRGGBB", "primary": "#RRGGBB", "accent": "#RRGGBB" },
+  "customHtml": {
+    "fullCanvas": true,
+    "slotsPerPage": 6,
+    "css": "完整的 CSS（使用像素尺寸，画布宽 1080px，3:4 高 1440px，9:16 高 1920px；禁止 @import 外链；禁止 script）",
+    "pageHtml": "整页 HTML，必须包含 {{items}} 占位符；可用 {{title}} {{titleAccent}} {{subtitle}} {{eyebrow}} {{pageLabel}} {{footer}}",
+    "itemHtml": "单条数据 HTML 片段，可用 {{num}} {{title}} {{sub}} {{metric}} {{tag}} {{desc}}"
+  },
+  "sampleMeta": { "eyebrowBadge": "...", "title": "...", "titleAccent": "...", "subtitle": "...", "footer": "..." },
+  "sampleItems": [
+    { "num": "01", "title": "...", "sub": "...", "metric": "...", "tag": "...", "desc": "..." }
+  ]
+}
+注意：itemHtml 不要带 <div class="ch-item"> 外壳，渲染器会自动包一层用于逐项动画。确保所有文字清晰高对比度、无溢出截断。`;
+
+  const builtinPrompt = `你是专业短视频视觉复刻设计师。请分析参考视频截图的**整体版式结构与配色**，从以下 6 大骨架中挑选最相似的一种并仅输出严格 JSON：
+可选 baseLayout：
+- "cards"（双栏数据卡片）
+- "ranking-table"（多列斑马纹排行表）
+- "bar-chart"（横向进度条对比榜）
+- "split-compare"（左右双栏 PK / 红黑避坑对比）
+- "grid-3col"（三栏紧凑速查矩阵）
+- "editorial-list"（杂志大序号 + 左侧色条通栏清单）
+返回 JSON：
 {
   "name": "简短中文模板名（≤10字）",
-  "baseLayout": "ranking-table 或 cards（表格排行类选 ranking-table，双栏卡片类选 cards）",
+  "baseLayout": "上述6选1",
   "headerStyle": "ranking 或 standard",
   "aspect": "3:4 或 9:16",
-  "palette": {
-    "bgTop": "#RRGGBB",
-    "bgMid": "#RRGGBB",
-    "bgBot": "#RRGGBB",
-    "primary": "#RRGGBB",
-    "accent": "#RRGGBB"
-  },
+  "palette": { "bgTop": "#RRGGBB", "bgMid": "#RRGGBB", "bgBot": "#RRGGBB", "primary": "#RRGGBB", "accent": "#RRGGBB" },
   "fontFamily": "sans 或 serif 或 rounded 或 kai 或 mono",
   "columns": ["第1列表头","第2列表头","第3列表头","第4列表头"],
-  "eyebrowBadge": "左上胶囊或眉题示例",
-  "title": "主标题主词（≤10字）",
-  "titleAccent": "主标题高亮尾词（可选，如 降分榜）",
+  "eyebrowBadge": "眉题示例",
+  "title": "主标题",
+  "titleAccent": "高亮尾词（可选）",
   "subtitle": "副标题说明",
-  "formula": "公式/补充说明条文案（可选）",
+  "formula": "公式/说明条（可选）",
   "colWidths": [0, 130, 110, 100],
   "rowHeight": 0
 }
-用户偏好骨架提示：${baseLayoutHint}。请尽可能还原参考图的真实配色 HEX、字体气质和表头结构。`;
+用户偏好骨架提示：${baseLayoutHint}。`;
+
+  const prompt = cloneMode === 'free-html' ? freeHtmlPrompt : builtinPrompt;
 
   try {
     let textOut = '';
@@ -522,13 +802,42 @@ export async function analyzeFramesWithVisionAI(frames, aiConfig, options = {}) 
     const bgBot = validHex(pal.bgBot, '#DCE9F9');
     const primary = validHex(pal.primary, '#0B63F6');
     const accent = validHex(pal.accent, '#EF4444');
-    const fontFamily = ['sans', 'serif', 'rounded', 'kai', 'mono'].includes(spec.fontFamily) ? spec.fontFamily : 'sans';
-    const baseLayout = options.baseLayout || (spec.baseLayout === 'ranking-table' ? 'ranking-table' : 'cards');
-    const headerStyle = spec.headerStyle === 'ranking' || baseLayout === 'ranking-table' ? 'ranking' : 'standard';
-    const aspect = options.aspect || (spec.aspect === '9:16' ? '9:16' : '3:4');
-    const name = String(options.name || '').trim() || spec.name || 'AI 复刻模板';
-
     const overrides = buildThemeOverrides(bgTop, bgMid, bgBot, primary, accent);
+    const aspect = options.aspect || (spec.aspect === '9:16' ? '9:16' : '3:4');
+    const name = String(options.name || '').trim() || spec.name || 'AI 复刻版式';
+
+    // 自由 HTML+CSS 版式还原模式
+    if (cloneMode === 'free-html' && spec.customHtml?.pageHtml && String(spec.customHtml.pageHtml).includes('{{items}}')) {
+      const tpl = {
+        id: `tpl_${Date.now()}`,
+        name,
+        createdAt: new Date().toISOString(),
+        engine: provider === 'gemini' ? 'vision-free-gemini' : 'vision-free-openai',
+        baseLayout: 'custom-html',
+        aspect,
+        headerStyle: 'standard',
+        theme: { preset: 'mint-academic', overrides },
+        customHtml: {
+          fullCanvas: spec.customHtml.fullCanvas !== false,
+          slotsPerPage: Math.max(2, Math.min(18, Number(spec.customHtml.slotsPerPage) || 6)),
+          css: String(spec.customHtml.css || ''),
+          pageHtml: String(spec.customHtml.pageHtml || ''),
+          itemHtml: String(spec.customHtml.itemHtml || ''),
+        },
+        sampleMeta: spec.sampleMeta || { title: name },
+        sampleItems: Array.isArray(spec.sampleItems) ? spec.sampleItems : undefined,
+      };
+      tpl.sampleProject = buildSampleProject(tpl);
+      return { template: tpl, palette: { bgTop, bgMid, bgBot, primary, accent }, layoutReason: '视觉 AI 已 1:1 生成自由 HTML+CSS 版式', engine: tpl.engine };
+    }
+
+    const fontFamily = ['sans', 'serif', 'rounded', 'kai', 'mono'].includes(spec.fontFamily) ? spec.fontFamily : 'sans';
+    const validLayouts = BUILTIN_LAYOUTS.map(x => x.id);
+    const baseLayout = (options.baseLayout && options.baseLayout !== 'auto' && validLayouts.includes(options.baseLayout))
+      ? options.baseLayout
+      : (validLayouts.includes(spec.baseLayout) ? spec.baseLayout : 'cards');
+    const headerStyle = spec.headerStyle === 'ranking' || baseLayout === 'ranking-table' ? 'ranking' : 'standard';
+
     const tpl = {
       id: `tpl_${Date.now()}`,
       name,
@@ -538,9 +847,7 @@ export async function analyzeFramesWithVisionAI(frames, aiConfig, options = {}) 
       aspect,
       headerStyle,
       theme: { preset: baseLayout === 'ranking-table' ? 'ice-blue-red' : 'mint-academic', overrides },
-      headerStyles: {
-        title: { fontFamily },
-      },
+      headerStyles: { title: { fontFamily } },
       columns: Array.isArray(spec.columns) && spec.columns.length === 4 ? spec.columns : ['名称 / 亮点', '核心指标', '参考值', '差值'],
       tableStyle: baseLayout === 'ranking-table' ? {
         rowHeight: Number(spec.rowHeight) || 0,
@@ -559,7 +866,13 @@ export async function analyzeFramesWithVisionAI(frames, aiConfig, options = {}) 
       },
     };
     tpl.sampleProject = buildSampleProject(tpl);
-    return { template: tpl, palette: { bgTop, bgMid, bgBot, primary, accent }, engine: tpl.engine };
+    return {
+      template: tpl,
+      palette: { bgTop, bgMid, bgBot, primary, accent },
+      detectedLayout: baseLayout,
+      layoutReason: `视觉 AI 识别并匹配「${BUILTIN_LAYOUTS.find(x => x.id === baseLayout)?.name || baseLayout}」`,
+      engine: tpl.engine,
+    };
   } catch (err) {
     const localRes = await analyzeFramesLocally(activeFrames, options);
     return { ...localRes, engine: 'local-fallback', fallbackReason: err.message };
@@ -572,8 +885,11 @@ export async function analyzeFramesWithVisionAI(frames, aiConfig, options = {}) 
 export function extractTemplateFromProject(project, name) {
   const meta = project?.meta || {};
   const pages = project?.pages || [];
+  const firstPage = pages[0] || {};
   const firstTable = pages.find(p => p.layout === 'ranking-table');
-  const baseLayout = firstTable ? 'ranking-table' : 'cards';
+  const firstCustom = pages.find(p => p.layout === 'custom-html' && p.customTemplate);
+  const validLayouts = ['cards', 'ranking-table', 'bar-chart', 'split-compare', 'grid-3col', 'editorial-list', 'custom-html'];
+  const baseLayout = firstCustom ? 'custom-html' : (firstTable ? 'ranking-table' : (validLayouts.includes(firstPage.layout) ? firstPage.layout : 'cards'));
   const cleanName = String(name || '').trim() || `${meta.title || '我的模板'}`;
   const theme = typeof meta.theme === 'object' ? JSON.parse(JSON.stringify(meta.theme)) : { preset: meta.theme || 'mint-academic', overrides: {} };
 
@@ -590,8 +906,9 @@ export function extractTemplateFromProject(project, name) {
     cardStyle: meta.cardStyle ? JSON.parse(JSON.stringify(meta.cardStyle)) : undefined,
     columns: firstTable?.columns ? [...firstTable.columns] : undefined,
     tableStyle: firstTable?.tableStyle ? JSON.parse(JSON.stringify(firstTable.tableStyle)) : undefined,
+    customHtml: firstCustom?.customTemplate ? JSON.parse(JSON.stringify(firstCustom.customTemplate)) : undefined,
     sampleMeta: {
-      eyebrowBadge: firstTable?.eyebrow || meta.eyebrowBadge || '数据榜单',
+      eyebrowBadge: firstPage?.eyebrow || meta.eyebrowBadge || '数据榜单',
       title: meta.title || cleanName,
       titleAccent: meta.titleAccent || '',
       subtitle: meta.subtitle || '',

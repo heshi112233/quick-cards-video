@@ -1333,7 +1333,214 @@
       position: relative;
       z-index: 6;
     }
+
+    /* ===== 新增版式 1：bar-chart 横向进度条对比榜 ===== */
+    .bar-chart-wrap {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+      min-height: 0;
+      background: var(--card-bg);
+      border: 1.5px solid var(--card-border);
+      border-radius: 20px;
+      box-shadow: var(--card-shadow);
+      overflow: hidden;
+    }
+    body.aspect-3x4 .bar-chart-wrap { padding: 22px 26px; gap: 12px; }
+    body.aspect-9x16 .bar-chart-wrap { padding: 28px 30px; gap: 16px; }
+    .bc-row {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      align-items: center;
+      background: var(--primary-soft-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      will-change: transform, opacity;
+    }
+    body.aspect-3x4 .bc-row { grid-template-columns: 44px 235px 1fr 98px 92px; gap: 12px; padding: 0 18px; }
+    body.aspect-9x16 .bc-row { grid-template-columns: 48px 250px 1fr 104px 96px; gap: 14px; padding: 0 20px; }
+    .bc-num { font-weight: 900; color: var(--primary); font-variant-numeric: tabular-nums; text-align: center; }
+    body.aspect-3x4 .bc-num { font-size: 24px; }
+    body.aspect-9x16 .bc-num { font-size: 27px; }
+    .bc-info { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+    .bc-name { font-weight: 800; color: var(--title-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
+    body.aspect-3x4 .bc-name { font-size: 23px; }
+    body.aspect-9x16 .bc-name { font-size: 25px; }
+    .bc-sub { font-weight: 500; color: var(--muted-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    body.aspect-3x4 .bc-sub { font-size: 16px; }
+    body.aspect-9x16 .bc-sub { font-size: 18px; }
+    .bc-track { width: 100%; background: rgba(255,255,255,0.88); border: 1px solid var(--card-border); border-radius: 999px; overflow: hidden; }
+    body.aspect-3x4 .bc-track { height: 28px; }
+    body.aspect-9x16 .bc-track { height: 32px; }
+    .bc-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--primary) 0%, var(--primary-deep) 100%); }
+    .bc-val { font-weight: 900; color: var(--primary-ink); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    body.aspect-3x4 .bc-val { font-size: 26px; }
+    body.aspect-9x16 .bc-val { font-size: 29px; }
+    .bc-badge { justify-self: end; background: var(--accent-soft-bg); border: 1.5px solid var(--accent-border); color: var(--accent); font-weight: 800; border-radius: 999px; padding: 4px 10px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+    body.aspect-3x4 .bc-badge { font-size: 16px; }
+    body.aspect-9x16 .bc-badge { font-size: 18px; }
+
+    /* ===== 新增版式 2：split-compare 左右双栏 PK / 红黑对比 ===== */
+    .split-compare-wrap {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      height: 100%;
+      width: 100%;
+      min-height: 0;
+    }
+    body.aspect-3x4 .split-compare-wrap { gap: 18px; }
+    body.aspect-9x16 .split-compare-wrap { gap: 22px; }
+    .sc-col {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--card-bg);
+      border: 1.5px solid var(--card-border);
+      border-radius: 20px;
+      box-shadow: var(--card-shadow);
+      overflow: hidden;
+    }
+    .sc-col.right { border-color: var(--accent-border); }
+    .sc-head {
+      padding: 18px 22px;
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-deep) 100%);
+    }
+    .sc-col.right .sc-head {
+      background: linear-gradient(135deg, var(--accent) 0%, #B91C1C 140%);
+    }
+    .sc-head-title { font-weight: 900; line-height: 1.2; }
+    body.aspect-3x4 .sc-head-title { font-size: 26px; }
+    body.aspect-9x16 .sc-head-title { font-size: 29px; }
+    .sc-head-tag { background: rgba(255,255,255,0.22); border-radius: 999px; padding: 4px 12px; font-weight: 700; font-size: 16px; white-space: nowrap; }
+    .sc-list { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 14px 16px; gap: 11px; overflow: hidden; }
+    .sc-item {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+      background: var(--primary-soft-bg);
+      border-left: 6px solid var(--primary);
+      border-radius: 12px;
+      padding: 12px 16px;
+      will-change: transform, opacity;
+      overflow: hidden;
+    }
+    .sc-col.right .sc-item { background: var(--accent-soft-bg); border-left-color: var(--accent); }
+    .sc-item-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .sc-item-title { font-weight: 800; color: var(--title-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    body.aspect-3x4 .sc-item-title { font-size: 22px; }
+    body.aspect-9x16 .sc-item-title { font-size: 24px; }
+    .sc-item-badge { font-size: 15px; font-weight: 800; color: var(--primary); white-space: nowrap; flex-shrink: 0; }
+    .sc-col.right .sc-item-badge { color: var(--accent); }
+    .sc-item-desc { color: var(--body-ink); line-height: 1.38; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    body.aspect-3x4 .sc-item-desc { font-size: 17.5px; }
+    body.aspect-9x16 .sc-item-desc { font-size: 19.5px; }
+
+    /* ===== 新增版式 3：grid-3col 三栏紧凑速查矩阵 ===== */
+    .grid-3col {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      height: 100%;
+      width: 100%;
+      min-height: 0;
+    }
+    body.aspect-3x4 .grid-3col { grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    body.aspect-9x16 .grid-3col { grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .g3-card {
+      background: var(--card-bg);
+      border: 1.5px solid var(--card-border);
+      border-radius: 16px;
+      box-shadow: var(--card-shadow);
+      padding: 16px 16px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      overflow: hidden;
+      will-change: transform, opacity;
+    }
+    .g3-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .g3-num { font-weight: 900; color: var(--primary); font-variant-numeric: tabular-nums; }
+    body.aspect-3x4 .g3-num { font-size: 24px; }
+    body.aspect-9x16 .g3-num { font-size: 26px; }
+    .g3-tag { background: var(--primary-soft-bg); color: var(--primary-soft-ink); border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 14.5px; white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+    .g3-title { font-weight: 900; color: var(--title-ink); line-height: 1.24; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    body.aspect-3x4 .g3-title { font-size: 23px; }
+    body.aspect-9x16 .g3-title { font-size: 25px; }
+    .g3-metric { background: var(--accent-soft-bg); border: 1px solid var(--accent-border); color: var(--accent); border-radius: 8px; padding: 5px 10px; font-weight: 800; align-self: flex-start; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+    body.aspect-3x4 .g3-metric { font-size: 17px; }
+    body.aspect-9x16 .g3-metric { font-size: 18.5px; }
+    .g3-desc { color: var(--body-ink); line-height: 1.38; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    body.aspect-3x4 .g3-desc { font-size: 17px; }
+    body.aspect-9x16 .g3-desc { font-size: 18.5px; }
+
+    /* ===== 新增版式 4：editorial-list 杂志大序号 + 左侧色条通栏清单 ===== */
+    .editorial-list {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+      min-height: 0;
+    }
+    body.aspect-3x4 .editorial-list { gap: 14px; }
+    body.aspect-9x16 .editorial-list { gap: 18px; }
+    .ed-item {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      align-items: center;
+      background: var(--card-bg);
+      border: 1.5px solid var(--card-border);
+      border-left: 10px solid var(--primary);
+      border-radius: 16px;
+      box-shadow: var(--card-shadow);
+      overflow: hidden;
+      will-change: transform, opacity;
+    }
+    body.aspect-3x4 .ed-item { grid-template-columns: 98px 1fr auto; gap: 18px; padding: 14px 24px 14px 16px; }
+    body.aspect-9x16 .ed-item { grid-template-columns: 108px 1fr auto; gap: 20px; padding: 18px 26px 18px 18px; }
+    .ed-num { font-weight: 900; color: var(--primary); opacity: 0.34; font-variant-numeric: tabular-nums; line-height: 0.95; text-align: center; }
+    body.aspect-3x4 .ed-num { font-size: 62px; }
+    body.aspect-9x16 .ed-num { font-size: 70px; }
+    .ed-main { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+    .ed-title-row { display: flex; align-items: baseline; gap: 10px; min-width: 0; overflow: hidden; }
+    .ed-title { font-weight: 900; color: var(--title-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    body.aspect-3x4 .ed-title { font-size: 28px; }
+    body.aspect-9x16 .ed-title { font-size: 31px; }
+    .ed-sub { font-weight: 700; color: var(--primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    body.aspect-3x4 .ed-sub { font-size: 19px; }
+    body.aspect-9x16 .ed-sub { font-size: 21px; }
+    .ed-desc { color: var(--body-ink); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    body.aspect-3x4 .ed-desc { font-size: 19px; }
+    body.aspect-9x16 .ed-desc { font-size: 21px; }
+    .ed-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+    .ed-metric { font-weight: 900; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    body.aspect-3x4 .ed-metric { font-size: 26px; }
+    body.aspect-9x16 .ed-metric { font-size: 29px; }
+    .ed-tag { background: var(--accent-soft-bg); border: 1px solid var(--accent-border); color: var(--accent); border-radius: 999px; padding: 4px 12px; font-weight: 700; font-size: 16px; white-space: nowrap; }
+
+    /* ===== 新增万能自由版式：custom-html ===== */
+    body.custom-full-canvas .canvas { padding: 0 !important; }
+    body.custom-full-canvas .canvas::before,
+    body.custom-full-canvas .canvas::after,
+    body.custom-full-canvas .header,
+    body.custom-full-canvas .footer { display: none !important; }
+    body.custom-full-canvas .body-area,
+    body.custom-full-canvas .page-layer { padding: 0 !important; inset: 0 !important; }
+    .custom-html-root { width: 100%; height: 100%; overflow: hidden; position: relative; }
+    .ch-item { will-change: transform, opacity; }
   </style>
+  <style id="customTplStyle"></style>
 </head>
 <body class="aspect-3x4">
   <div class="stage-wrap" id="stageWrap">
@@ -1967,10 +2174,177 @@
       return { wrap, animEls };
     }
 
+    // ===== 新增 4 套内置版式与万能自由版式渲染函数 =====
+    function createBarChart(page) {
+      const wrap = document.createElement('div');
+      wrap.className = 'bar-chart-wrap';
+      const animEls = [];
+      (page.items || []).forEach((it, idx) => {
+        const row = document.createElement('div');
+        row.className = 'bc-row';
+        row.dataset.order = String(it.order ?? idx);
+        row.dataset.rowAnim = '1';
+        const pct = Math.max(16, Math.min(100, Number(it.pct) || 60));
+        row.innerHTML = `
+          <div class="bc-num">${escapeHtml(it.num || String(idx + 1).padStart(2, '0'))}</div>
+          <div class="bc-info">
+            <div class="bc-name">${escapeHtml(it.title || '')}</div>
+            ${it.sub ? `<div class="bc-sub">${escapeHtml(it.sub)}</div>` : ''}
+          </div>
+          <div class="bc-track"><div class="bc-fill" style="width:${pct}%"></div></div>
+          <div class="bc-val">${escapeHtml(it.value || '')}</div>
+          <div class="bc-badge">${escapeHtml(it.badge || '-')}</div>
+        `;
+        wrap.appendChild(row);
+        animEls.push(row);
+      });
+      return { wrap, animEls };
+    }
+
+    function createSplitCompare(page) {
+      const wrap = document.createElement('div');
+      wrap.className = 'split-compare-wrap';
+      const animEls = [];
+      const sides = [
+        { cls: 'left', data: page.leftCol || { title: '推荐选择', tag: '优势', items: [] } },
+        { cls: 'right', data: page.rightCol || { title: '避坑提示', tag: '注意', items: [] } },
+      ];
+      let ord = 0;
+      sides.forEach(({ cls, data }) => {
+        const col = document.createElement('section');
+        col.className = `sc-col ${cls}`;
+        const itemsHtml = (data.items || []).map(it => {
+          const curOrd = ord++;
+          return `<div class="sc-item" data-order="${curOrd}">
+            <div class="sc-item-top">
+              <div class="sc-item-title">${escapeHtml(it.title || '')}</div>
+              ${it.badge ? `<span class="sc-item-badge">${escapeHtml(it.badge)}</span>` : ''}
+            </div>
+            ${it.desc ? `<div class="sc-item-desc">${escapeHtml(it.desc)}</div>` : ''}
+          </div>`;
+        }).join('');
+        col.innerHTML = `
+          <div class="sc-head">
+            <div class="sc-head-title">${escapeHtml(data.title || '')}</div>
+            ${data.tag ? `<span class="sc-head-tag">${escapeHtml(data.tag)}</span>` : ''}
+          </div>
+          <div class="sc-list">${itemsHtml}</div>
+        `;
+        col.querySelectorAll('.sc-item').forEach(el => animEls.push(el));
+        wrap.appendChild(col);
+      });
+      return { wrap, animEls };
+    }
+
+    function createGrid3Col(page) {
+      const grid = document.createElement('div');
+      grid.className = 'grid-3col';
+      const animEls = [];
+      (page.items || []).forEach((it, idx) => {
+        const card = document.createElement('article');
+        card.className = 'g3-card';
+        card.dataset.order = String(it.order ?? idx);
+        card.innerHTML = `
+          <div class="g3-top">
+            <span class="g3-num">${escapeHtml(it.num || String(idx + 1).padStart(2, '0'))}</span>
+            ${it.tag ? `<span class="g3-tag">${escapeHtml(it.tag)}</span>` : ''}
+          </div>
+          <div class="g3-title">${escapeHtml(it.title || '')}</div>
+          ${it.metric ? `<div class="g3-metric">${escapeHtml(it.metric)}</div>` : ''}
+          <div class="g3-desc">${escapeHtml(it.desc || '')}</div>
+        `;
+        grid.appendChild(card);
+        animEls.push(card);
+      });
+      return { wrap: grid, animEls };
+    }
+
+    function createEditorialList(page) {
+      const list = document.createElement('div');
+      list.className = 'editorial-list';
+      const animEls = [];
+      (page.items || []).forEach((it, idx) => {
+        const el = document.createElement('article');
+        el.className = 'ed-item';
+        el.dataset.order = String(it.order ?? idx);
+        el.dataset.rowAnim = '1';
+        el.innerHTML = `
+          <div class="ed-num">${escapeHtml(it.num || String(idx + 1).padStart(2, '0'))}</div>
+          <div class="ed-main">
+            <div class="ed-title-row">
+              <div class="ed-title">${escapeHtml(it.title || '')}</div>
+              ${it.sub ? `<div class="ed-sub">${escapeHtml(it.sub)}</div>` : ''}
+            </div>
+            ${it.desc ? `<div class="ed-desc">${escapeHtml(it.desc)}</div>` : ''}
+          </div>
+          <div class="ed-right">
+            ${it.metric ? `<div class="ed-metric">${escapeHtml(it.metric)}</div>` : ''}
+            ${it.tag ? `<span class="ed-tag">${escapeHtml(it.tag)}</span>` : ''}
+          </div>
+        `;
+        list.appendChild(el);
+        animEls.push(el);
+      });
+      return { wrap: list, animEls };
+    }
+
+    function sanitizeCustomHtml(str) {
+      return String(str || '')
+        .replace(/<script[\s\S]*?<\/script>/gi, '')
+        .replace(/<iframe[\s\S]*?<\/iframe>/gi, '')
+        .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+        .replace(/javascript\s*:/gi, '');
+    }
+
+    function interpolateSafe(tpl, obj) {
+      return String(tpl || '').replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_, k) => escapeHtml(obj?.[k] ?? ''));
+    }
+
+    function createCustomHtml(page, data) {
+      const ct = page.customTemplate || {};
+      const styleTag = document.getElementById('customTplStyle');
+      if (styleTag) styleTag.textContent = String(ct.css || '').replace(/<\/style>/gi, '');
+
+      const root = document.createElement('div');
+      root.className = 'custom-html-root';
+      const itemTpl = sanitizeCustomHtml(ct.itemHtml || '<div class="ch-card"><b>{{num}}</b> {{title}} <span>{{metric}}</span></div>');
+      const itemsHtml = (page.items || []).map((it, idx) => {
+        const inner = interpolateSafe(itemTpl, {
+          num: it.num || String(idx + 1).padStart(2, '0'),
+          title: it.title || '',
+          sub: it.sub || '',
+          metric: it.metric || it.value || '',
+          tag: it.tag || it.badge || '',
+          desc: it.desc || '',
+        });
+        return `<div class="ch-item" data-order="${it.order ?? idx}">${inner}</div>`;
+      }).join('');
+
+      const rawPage = sanitizeCustomHtml(ct.pageHtml || '<div class="ch-wrap">{{items}}</div>');
+      const safePage = rawPage
+        .replace(/\{\{\s*title\s*\}\}/g, escapeHtml(data?.meta?.title || ''))
+        .replace(/\{\{\s*titleAccent\s*\}\}/g, escapeHtml(data?.meta?.titleAccent || ''))
+        .replace(/\{\{\s*subtitle\s*\}\}/g, escapeHtml(data?.meta?.subtitle || ''))
+        .replace(/\{\{\s*eyebrow\s*\}\}/g, escapeHtml(page.eyebrow || data?.meta?.eyebrowBadge || ''))
+        .replace(/\{\{\s*pageLabel\s*\}\}/g, escapeHtml(page.pageLabel || ''))
+        .replace(/\{\{\s*footer\s*\}\}/g, escapeHtml(data?.meta?.footer || ''))
+        .replace(/\{\{\{\s*items\s*\}\}\}|\{\{\s*items\s*\}\}/g, itemsHtml);
+      root.innerHTML = safePage;
+      const animEls = [...root.querySelectorAll('.ch-item')];
+      return { wrap: root, animEls };
+    }
+
     function buildDOM(data) {
       DATA = data;
       applyAspect(data.meta || {});
       applyTheme(data.meta ? data.meta.theme : 'mint-academic');
+
+      const hasFullCustom = (data.pages || []).some(p => p.layout === 'custom-html' && p.customTemplate?.fullCanvas);
+      document.body.classList.toggle('custom-full-canvas', hasFullCustom);
+      if (!hasFullCustom) {
+        const styleTag = document.getElementById('customTplStyle');
+        if (styleTag) styleTag.textContent = '';
+      }
 
       const isRankingHeader = data.meta?.headerStyle === 'ranking';
       document.body.classList.toggle('header-ranking', isRankingHeader);
@@ -2128,6 +2502,26 @@
         } else if (page.layout === 'ranking-table') {
           const is916 = document.body.classList.contains('aspect-9x16');
           const { wrap, animEls } = createRankingTable(page, is916, pIdx);
+          layer.appendChild(wrap);
+          animEls.forEach(el => items.push(el));
+        } else if (page.layout === 'bar-chart') {
+          const { wrap, animEls } = createBarChart(page);
+          layer.appendChild(wrap);
+          animEls.forEach(el => items.push(el));
+        } else if (page.layout === 'split-compare') {
+          const { wrap, animEls } = createSplitCompare(page);
+          layer.appendChild(wrap);
+          animEls.forEach(el => items.push(el));
+        } else if (page.layout === 'grid-3col') {
+          const { wrap, animEls } = createGrid3Col(page);
+          layer.appendChild(wrap);
+          animEls.forEach(el => items.push(el));
+        } else if (page.layout === 'editorial-list') {
+          const { wrap, animEls } = createEditorialList(page);
+          layer.appendChild(wrap);
+          animEls.forEach(el => items.push(el));
+        } else if (page.layout === 'custom-html') {
+          const { wrap, animEls } = createCustomHtml(page, data);
           layer.appendChild(wrap);
           animEls.forEach(el => items.push(el));
         }

@@ -285,10 +285,14 @@
         <input type="text" id="draftTitle" placeholder="输入视频主标题（留空则自动根据文案提炼）" />
         <textarea id="scriptInput" placeholder="直接粘贴口播稿、榜单清单或分点文案（支持 第1所/1./①/大类标题/评论区关键词自动识别）..."></textarea>
         <div class="grid2">
-          <label class="mini">模板风格
+          <label class="mini">模板风格（6 大版式）
             <select id="draftTemplateMode">
               <option value="cards">🗂️ 极简学术卡片（双栏）</option>
-              <option value="ranking-table">📊 冰蓝降分排行表（新模板）</option>
+              <option value="ranking-table">📊 多列斑马纹排行表</option>
+              <option value="bar-chart">📈 横向进度条对比榜</option>
+              <option value="split-compare">⚖️ 左右双栏 PK 对比</option>
+              <option value="grid-3col">🧩 三栏紧凑速查矩阵</option>
+              <option value="editorial-list">📰 杂志大序号色条清单</option>
             </select>
           </label>
           <label class="mini">画幅比例
@@ -355,16 +359,35 @@
         </div>
         <div id="cloneFrameMeta" class="panel-sub" style="display:none;"></div>
         <div class="frame-grid" id="cloneFrameGrid" style="display:none;"></div>
+        <label class="mini">复刻模式（复刻整体版式结构）
+          <select id="cloneModeSelect">
+            <option value="builtin-6">🧩 智能识别 6 大版式（免 Key 可用）</option>
+            <option value="free-html">🤖 AI 自由还原整页版式（需配视觉 API Key）</option>
+          </select>
+        </label>
         <div class="grid2">
-          <label class="mini">目标骨架
+          <label class="mini">目标版式骨架
             <select id="cloneBaseLayout">
-              <option value="ranking-table">📊 排行表格骨架</option>
-              <option value="cards">🗂️ 双栏卡片骨架</option>
+              <option value="auto" selected>✨ 自动识别版式</option>
+              <option value="cards">🗂️ 双栏数据卡片</option>
+              <option value="ranking-table">📊 多列排行表</option>
+              <option value="bar-chart">📈 横向进度条榜</option>
+              <option value="split-compare">⚖️ 左右双栏对比</option>
+              <option value="grid-3col">🧩 三栏紧凑矩阵</option>
+              <option value="editorial-list">📰 杂志色条清单</option>
             </select>
           </label>
           <label class="mini">模板名称
             <input type="text" id="cloneTplName" placeholder="如：财经深蓝榜" />
           </label>
+        </div>
+        <div id="layoutSwitchRow" style="display:flex;flex-wrap:wrap;gap:4px;">
+          <button type="button" class="mini-btn layout-sw-btn" data-ly="cards">双栏卡</button>
+          <button type="button" class="mini-btn layout-sw-btn" data-ly="ranking-table">排行表</button>
+          <button type="button" class="mini-btn layout-sw-btn" data-ly="bar-chart">进度条</button>
+          <button type="button" class="mini-btn layout-sw-btn" data-ly="split-compare">PK对比</button>
+          <button type="button" class="mini-btn layout-sw-btn" data-ly="grid-3col">三栏矩阵</button>
+          <button type="button" class="mini-btn layout-sw-btn" data-ly="editorial-list">色条清单</button>
         </div>
         <div class="row">
           <button type="button" id="btnRunClone" class="primary" style="flex:1.15;background:#7E22CE;border-color:#9333EA;">🧬 一键复刻为新模板</button>
@@ -446,7 +469,7 @@
 
     <section class="preview-pane">
       <div class="preview-stage">
-        <iframe id="previewFrame" src="./studio/template.html?embed=1&data=./presets/zhongwai-16-3x4.json"></iframe>
+        <iframe id="previewFrame" src="./studio/template.html?embed=1&v=20261224v4&data=./presets/zhongwai-16-3x4.json"></iframe>
       </div>
       <div class="page-jump-bar" id="pageJumpBar">
         <span>快捷跳页：</span>
@@ -482,16 +505,17 @@
   </div>
 
   <script type="module">
-    import { generateProjectFromScript, generateProjectWithLLM } from './studio/parser.mjs';
-    import { exportCurrentPagePng, exportAllPagesPng, recordProjectVideo } from './canvas-exporter.mjs';
+    import { generateProjectFromScript, generateProjectWithLLM } from './studio/parser.mjs?v=20261224v4';
+    import { exportCurrentPagePng, exportAllPagesPng, recordProjectVideo } from './canvas-exporter.mjs?v=20261224v4';
     import {
       extractVideoFrames,
       imageFileToFrame,
       analyzeFramesLocally,
       analyzeFramesWithVisionAI,
       extractTemplateFromProject,
+      buildSampleProject,
       buildLinkTakeoverPrompt,
-    } from './studio/cloner.mjs';
+    } from './studio/cloner.mjs?v=20261224v4';
 
     let THEMES = {};
     let BUILTIN_PRESETS = [];
@@ -562,12 +586,17 @@
       const prevVal = sel.value;
       let html = `
         <option value="cards">🗂️ 极简学术卡片（双栏）</option>
-        <option value="ranking-table">📊 冰蓝降分排行表（新模板）</option>
+        <option value="ranking-table">📊 多列斑马纹排行表</option>
+        <option value="bar-chart">📈 横向进度条对比榜</option>
+        <option value="split-compare">⚖️ 左右双栏 PK 对比</option>
+        <option value="grid-3col">🧩 三栏紧凑速查矩阵</option>
+        <option value="editorial-list">📰 杂志大序号色条清单</option>
       `;
       if (CUSTOM_TEMPLATES.length > 0) {
         html += `<optgroup label="🧬 我的复刻模板">`;
+        const tagMap = { 'custom-html': '自由版式', 'ranking-table': '排行表', 'bar-chart': '进度条', 'split-compare': 'PK对比', 'grid-3col': '三栏矩阵', 'editorial-list': '色条清单', 'cards': '双栏卡' };
         CUSTOM_TEMPLATES.forEach(t => {
-          html += `<option value="tpl:${escAttr(t.id)}">🧬 ${escAttr(t.name)}（${t.baseLayout === 'ranking-table' ? '表格' : '卡片'}）</option>`;
+          html += `<option value="tpl:${escAttr(t.id)}">🧬 ${escAttr(t.name)}（${tagMap[t.baseLayout] || '卡片'}）</option>`;
         });
         html += `</optgroup>`;
       }
@@ -1742,6 +1771,7 @@
       btn.textContent = '复刻中...';
       try {
         const opts = {
+          cloneMode: document.getElementById('cloneModeSelect').value,
           baseLayout: document.getElementById('cloneBaseLayout').value,
           aspect: document.getElementById('draftAspect').value,
           name: document.getElementById('cloneTplName').value.trim(),
@@ -1756,11 +1786,11 @@
         }
         refreshControls();
         syncFrame(Math.min(1.8, getTotalDuration() - 0.3));
-        const modeTxt = res.engine === 'local-color'
-          ? '免 Key 像素聚类取色'
+        const modeTxt = res.engine === 'local-layout+color'
+          ? `结构识别+取色（${res.layoutReason || res.detectedLayout}）`
           : (res.engine === 'local-fallback' ? `本地回退（${res.fallbackReason}）` : `视觉 AI (${res.engine})`);
-        statusBox.textContent = `✓ 复刻完成（${modeTxt}）：主色 ${res.palette.primary} · 强调色 ${res.palette.accent}，可在精修面板微调后保存为模板。`;
-        showToast(`🧬 复刻成功！主色 ${res.palette.primary} / 强调色 ${res.palette.accent}`);
+        statusBox.textContent = `✓ 复刻完成：${modeTxt} | 主色 ${res.palette.primary} · 强调色 ${res.palette.accent}`;
+        showToast(`🧬 复刻成功！${res.template.baseLayout === 'custom-html' ? '已还原自由版式' : (res.layoutReason || '已切换匹配版式')}`);
       } catch (err) {
         statusBox.textContent = `复刻失败：${err.message}`;
         showToast(`复刻失败：${err.message}`);
@@ -1797,6 +1827,27 @@
       } finally {
         e.target.value = '';
       }
+    });
+
+    // 6 大版式一键切换对比（保留当前主题色与标题）
+    document.querySelectorAll('.layout-sw-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const ly = btn.dataset.ly;
+        document.getElementById('draftTemplateMode').value = ly;
+        document.getElementById('cloneBaseLayout').value = ly;
+        const theme = CURRENT?.meta?.theme || 'ice-blue-red';
+        const title = CURRENT?.meta?.title || document.getElementById('cloneTplName').value.trim() || '版式预览';
+        CURRENT = buildSampleProject({
+          name: title,
+          baseLayout: ly,
+          aspect: CURRENT?.meta?.aspect || document.getElementById('draftAspect').value,
+          theme: typeof theme === 'object' ? JSON.parse(JSON.stringify(theme)) : { preset: theme, overrides: {} },
+          sampleMeta: { title },
+        });
+        refreshControls();
+        syncFrame(Math.min(1.8, getTotalDuration() - 0.3));
+        statusBox.textContent = `✓ 已切换至版式「${btn.textContent}」（保留当前配色）`;
+      });
     });
 
     init();

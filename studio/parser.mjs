@@ -785,6 +785,215 @@ function generateRankingProject(input = {}) {
   };
 }
 
+function extractGenericItems(script) {
+  const rankRows = parseRankingRows(script);
+  if (rankRows.length >= 2 && rankRows.some(r => r.score && /\d/.test(r.score))) {
+    return rankRows.map((r, i) => ({
+      num: r.num || String(i + 1).padStart(2, '0'),
+      title: r.school || `条目 ${i + 1}`,
+      sub: r.major || '',
+      metric: r.score || '',
+      value: r.score || r.extra || '',
+      tag: r.drop ? `降${r.drop}` : (r.extra && r.extra !== '-' ? r.extra : ''),
+      badge: r.drop ? `降${r.drop}` : (r.extra && r.extra !== '-' ? r.extra : ''),
+      desc: [r.major, r.extra && r.extra !== '-' ? `参考：${r.extra}` : '', r.drop ? `降分/优势：${r.drop}` : ''].filter(Boolean).join(' · ') || '重点推荐项目',
+      group: '',
+    }));
+  }
+  const raw = parseScriptIntoItems(script);
+  return raw.map((it, i) => {
+    const card = buildCardFromItem(it, i, i + 1);
+    const numMatch = `${it.text}`.match(/(\d+(?:\.\d+)?\s*(?:万|分|%|元|倍|年|名))/);
+    const b0 = card.badges?.[0]?.text || '';
+    const metricVal = numMatch ? numMatch[1].replace(/\s+/g, '') : b0;
+    return {
+      num: card.num,
+      title: String(card.name || '').replace(/\n/g, ' '),
+      sub: card.badges?.[1]?.text || '',
+      metric: metricVal,
+      value: metricVal,
+      tag: b0 || '推荐',
+      badge: b0 || '重点',
+      desc: `${card.teal || ''}${card.body ? `。${card.body}` : ''}`.replace(/^。/, ''),
+      group: it.group || '',
+    };
+  });
+}
+
+function makeTimedPages(chunks, targetDuration, layout, mapFn, extraMeta = {}) {
+  const totalPages = Math.max(1, chunks.length);
+  const safeTarget = Math.max(8, Math.min(120, Number(targetDuration) || 18));
+  const isFast = safeTarget <= 22;
+  let used = 0;
+  return chunks.map((chunk, pIdx) => {
+    const dur = pIdx === totalPages - 1
+      ? Number(Math.max(2.0, safeTarget - used).toFixed(1))
+      : Number(Math.max(2.0, safeTarget / totalPages).toFixed(1));
+    if (pIdx < totalPages - 1) used += dur;
+    return {
+      id: `page${String(pIdx + 1).padStart(2, '0')}`,
+      pageLabel: `${pIdx + 1}/${totalPages}`,
+      eyebrow: extraMeta.eyebrow || `核心速查（第 ${pIdx + 1} 页）`,
+      duration: dur,
+      layout,
+      stagger: isFast ? 0.11 : 0.18,
+      cardEnterDuration: isFast ? 0.24 : 0.34,
+      exitDuration: pIdx === totalPages - 1 ? 0 : (isFast ? 0.20 : 0.30),
+      ...mapFn(chunk, pIdx, totalPages),
+    };
+  });
+}
+
+function buildGenericResult(input, layout, themeRule, title, itemsCount, pages, extraMeta = {}) {
+  const aspect = input.aspect === '9:16' ? '9:16' : '3:4';
+  const targetDuration = Math.max(8, Math.min(120, Number(input.targetDuration) || 18));
+  const safeFile = `${title.replace(/[\\/:*?"<>|\s]+/g, '_')}_${aspect.replace(':', 'x')}_${Math.round(targetDuration)}s.mp4`;
+  return {
+    engine: `local-${layout}`,
+    themePreset: themeRule.id,
+    themeName: themeRule.label,
+    cardCount: itemsCount,
+    pageCount: pages.length,
+    totalDuration: Number(pages.reduce((a, p) => a + p.duration, 0).toFixed(1)),
+    data: {
+      meta: {
+        aspect,
+        width: 1080,
+        height: aspect === '9:16' ? 1920 : 1440,
+        fps: 30,
+        theme: themeRule.id,
+        title,
+        legend: `共汇总 ${itemsCount} 项精选内容`,
+        legendTeal: themeRule.tealLegend,
+        legendAmber: themeRule.amberLegend,
+        footer: '口径：依据录入脚本自动整理排版，具体数据以最新官方发布为准。',
+        outputFile: safeFile,
+        ...extraMeta,
+      },
+      pages,
+    },
+  };
+}
+
+function generateBarChartProject(input = {}) {
+  const script = String(input.script || '').trim();
+  const aspect = input.aspect === '9:16' ? '9:16' : '3:4';
+  const title = cleanText(input.title) || extractAutoTitle(script) || '核心数据对比榜';
+  const themeRule = (input.themeMode && input.themeMode !== 'auto' && THEME_BY_ID[input.themeMode]) ? THEME_BY_ID[input.themeMode] : detectTheme(`${title}\n${script}`);
+  const items = extractGenericItems(script);
+  if (!items.length) throw new Error('未能从文案中识别出有效条目');
+
+  // 解析数值计算百分比条宽度
+  const nums = items.map(it => { const m = String(it.value || '').match(/[\d.]+/); return m ? Number(m[0]) : NaN; });
+  const validNums = nums.filter(n => Number.isFinite(n) && n > 0);
+  const maxN = validNums.length ? Math.max(...validNums) : 100;
+  const minN = validNums.length ? Math.min(...validNums) : 0;
+  const span = Math.max(1, maxN - minN * 0.7);
+  const enriched = items.map((it, idx) => ({
+    ...it,
+    pct: Number.isFinite(nums[idx]) && validNums.length > 0
+      ? Math.round(28 + 72 * Math.max(0, (nums[idx] - minN * 0.7) / span))
+      : Math.max(38, 96 - (idx % 8) * 8),
+    value: it.value || it.metric || `#${idx + 1}`,
+  }));
+
+  const perPage = aspect === '9:16' ? 12 : 8;
+  const chunks = [];
+  for (let i = 0; i < enriched.length; i += perPage) chunks.push(enriched.slice(i, i + perPage));
+  const pages = makeTimedPages(chunks, input.targetDuration, 'bar-chart', (ch) => ({
+    items: ch.map((it, i) => ({ ...it, order: i })),
+  }), { eyebrow: cleanText(input.eyebrowBadge) || '数据对比榜' });
+  return buildGenericResult(input, 'bar-chart', themeRule, title, enriched.length, pages);
+}
+
+function generateSplitCompareProject(input = {}) {
+  const script = String(input.script || '').trim();
+  const aspect = input.aspect === '9:16' ? '9:16' : '3:4';
+  const title = cleanText(input.title) || extractAutoTitle(script) || '双栏核心对比';
+  const themeRule = (input.themeMode && input.themeMode !== 'auto' && THEME_BY_ID[input.themeMode]) ? THEME_BY_ID[input.themeMode] : detectTheme(`${title}\n${script}`);
+  const items = extractGenericItems(script);
+  if (!items.length) throw new Error('未能从文案中识别出有效条目');
+
+  const negRe = /(避坑|踩雷|不推荐|慎选|缺点|黑榜|风险|退学|偏高|门槛高|冷门)/;
+  let leftAll = items.filter(it => !negRe.test(`${it.title} ${it.desc}`));
+  let rightAll = items.filter(it => negRe.test(`${it.title} ${it.desc}`));
+  let leftTitle = '优选推荐', leftTag = '亮点', rightTitle = '重点留意', rightTag = '对比';
+  if (rightAll.length === 0 || leftAll.length === 0) {
+    const mid = Math.ceil(items.length / 2);
+    leftAll = items.slice(0, mid);
+    rightAll = items.slice(mid);
+    leftTitle = 'A 组 · 核心梯队'; leftTag = `${leftAll.length} 项`;
+    rightTitle = 'B 组 · 进阶备选'; rightTag = `${rightAll.length} 项`;
+  }
+  const perCol = aspect === '9:16' ? 7 : 5;
+  const pageCount = Math.max(1, Math.ceil(Math.max(leftAll.length, rightAll.length) / perCol));
+  const chunks = [];
+  for (let i = 0; i < pageCount; i++) {
+    chunks.push({
+      left: leftAll.slice(i * perCol, (i + 1) * perCol),
+      right: rightAll.slice(i * perCol, (i + 1) * perCol),
+    });
+  }
+  const pages = makeTimedPages(chunks, input.targetDuration, 'split-compare', (ch) => ({
+    leftCol: { title: leftTitle, tag: leftTag, items: ch.left },
+    rightCol: { title: rightTitle, tag: rightTag, items: ch.right },
+  }), { eyebrow: cleanText(input.eyebrowBadge) || '左右双栏对比' });
+  return buildGenericResult(input, 'split-compare', themeRule, title, items.length, pages);
+}
+
+function generateGrid3ColProject(input = {}) {
+  const script = String(input.script || '').trim();
+  const aspect = input.aspect === '9:16' ? '9:16' : '3:4';
+  const title = cleanText(input.title) || extractAutoTitle(script) || '三栏速查矩阵';
+  const themeRule = (input.themeMode && input.themeMode !== 'auto' && THEME_BY_ID[input.themeMode]) ? THEME_BY_ID[input.themeMode] : detectTheme(`${title}\n${script}`);
+  const items = extractGenericItems(script);
+  if (!items.length) throw new Error('未能从文案中识别出有效条目');
+  const perPage = aspect === '9:16' ? 12 : 9;
+  const chunks = [];
+  for (let i = 0; i < items.length; i += perPage) chunks.push(items.slice(i, i + perPage));
+  const pages = makeTimedPages(chunks, input.targetDuration, 'grid-3col', (ch) => ({
+    items: ch.map((it, i) => ({ ...it, order: i })),
+  }), { eyebrow: cleanText(input.eyebrowBadge) || '三栏矩阵速查' });
+  return buildGenericResult(input, 'grid-3col', themeRule, title, items.length, pages);
+}
+
+function generateEditorialListProject(input = {}) {
+  const script = String(input.script || '').trim();
+  const aspect = input.aspect === '9:16' ? '9:16' : '3:4';
+  const title = cleanText(input.title) || extractAutoTitle(script) || '精选清单盘点';
+  const themeRule = (input.themeMode && input.themeMode !== 'auto' && THEME_BY_ID[input.themeMode]) ? THEME_BY_ID[input.themeMode] : detectTheme(`${title}\n${script}`);
+  const items = extractGenericItems(script);
+  if (!items.length) throw new Error('未能从文案中识别出有效条目');
+  const perPage = aspect === '9:16' ? 7 : 5;
+  const chunks = [];
+  for (let i = 0; i < items.length; i += perPage) chunks.push(items.slice(i, i + perPage));
+  const pages = makeTimedPages(chunks, input.targetDuration, 'editorial-list', (ch) => ({
+    items: ch.map((it, i) => ({ ...it, order: i })),
+  }), { eyebrow: cleanText(input.eyebrowBadge) || '精选深度盘点' });
+  return buildGenericResult(input, 'editorial-list', themeRule, title, items.length, pages);
+}
+
+function generateCustomHtmlProject(input = {}, tpl) {
+  const script = String(input.script || '').trim();
+  const title = cleanText(input.title) || tpl?.sampleMeta?.title || extractAutoTitle(script) || '自由版式视频';
+  const themeRule = THEME_BY_ID['mint-academic'];
+  const items = extractGenericItems(script);
+  if (!items.length) throw new Error('未能从文案中识别出有效条目');
+  const ch = tpl?.customHtml || {};
+  const perPage = Math.max(1, Math.min(18, Number(ch.slotsPerPage) || 6));
+  const chunks = [];
+  for (let i = 0; i < items.length; i += perPage) chunks.push(items.slice(i, i + perPage));
+  const pages = makeTimedPages(chunks, input.targetDuration, 'custom-html', (chunk) => ({
+    customTemplate: JSON.parse(JSON.stringify(ch)),
+    items: chunk.map((it, i) => ({ ...it, order: i })),
+  }), { eyebrow: cleanText(input.eyebrowBadge) || tpl?.sampleMeta?.eyebrowBadge || '自由版式' });
+  return buildGenericResult(input, 'custom-html', themeRule, title, items.length, pages, {
+    subtitle: tpl?.sampleMeta?.subtitle || `共汇总 ${items.length} 项精选内容`,
+    titleAccent: tpl?.sampleMeta?.titleAccent || '',
+    eyebrowBadge: tpl?.sampleMeta?.eyebrowBadge || '精选盘点',
+  });
+}
+
 function applyCustomTemplateToResult(result, tpl, input = {}) {
   if (!tpl || !result?.data) return result;
   const effectiveMode = tpl.baseLayout || input.templateMode;
@@ -816,8 +1025,18 @@ export function generateProjectFromScript(input = {}) {
   const effectiveMode = tpl?.baseLayout || input.templateMode;
   let result;
 
-  if (effectiveMode === 'ranking-table') {
+  if (effectiveMode === 'custom-html' && tpl?.customHtml) {
+    result = generateCustomHtmlProject(input, tpl);
+  } else if (effectiveMode === 'ranking-table') {
     result = generateRankingProject(input);
+  } else if (effectiveMode === 'bar-chart') {
+    result = generateBarChartProject(input);
+  } else if (effectiveMode === 'split-compare') {
+    result = generateSplitCompareProject(input);
+  } else if (effectiveMode === 'grid-3col') {
+    result = generateGrid3ColProject(input);
+  } else if (effectiveMode === 'editorial-list') {
+    result = generateEditorialListProject(input);
   } else {
     const aspect = input.aspect === '9:16' ? '9:16' : '3:4';
     const width = 1080;

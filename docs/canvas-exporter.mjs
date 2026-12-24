@@ -1145,6 +1145,301 @@ export function drawProjectFrame(ctx, project, themes, tRaw) {
         ctx.restore();
       }
       ctx.restore();
+    } else if (layout === 'bar-chart') {
+      // 横向进度条对比榜
+      roundRect(ctx, bodyX, bodyY, bodyW, bodyH, 20);
+      ctx.fillStyle = tv.cardBg;
+      ctx.fill();
+      ctx.strokeStyle = tv.cardBorder;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      const items = page.items || [];
+      const padXIn = is34 ? 26 : 30;
+      const padYIn = is34 ? 22 : 28;
+      const gap = is34 ? 12 : 16;
+      const rowH = (bodyH - padYIn * 2 - gap * Math.max(0, items.length - 1)) / Math.max(1, items.length);
+      items.forEach((it, i) => {
+        const ry = bodyY + padYIn + i * (rowH + gap);
+        const rx = bodyX + padXIn;
+        const rw = bodyW - padXIn * 2;
+        const enterStart = 0.04 + (it.order ?? i) * stagger;
+        const p = clamp01((localT - enterStart) / enterDur);
+        const e = easeOutCubic(p);
+        const alpha = e * (1 - exitFactor);
+        if (alpha <= 0.01) return;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(0, (1 - e) * 10);
+        roundRect(ctx, rx, ry, rw, rowH, 14);
+        ctx.fillStyle = tv.primarySoftBg;
+        ctx.fill();
+        ctx.strokeStyle = tv.cardBorder;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        const midY = ry + rowH / 2;
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'center';
+        ctx.font = `900 ${is34 ? 24 : 27}px ${FONT_STACK}`;
+        ctx.fillStyle = tv.primary;
+        ctx.fillText(String(it.num || String(i + 1).padStart(2, '0')), rx + 36, midY);
+
+        ctx.textAlign = 'left';
+        const infoX = rx + 68;
+        ctx.font = `800 ${is34 ? 23 : 25}px ${FONT_STACK}`;
+        ctx.fillStyle = tv.titleInk;
+        ctx.fillText(String(it.title || '').slice(0, 10), infoX, it.sub ? midY - 12 : midY);
+        if (it.sub) {
+          ctx.font = `500 ${is34 ? 16 : 18}px ${FONT_STACK}`;
+          ctx.fillStyle = tv.mutedInk;
+          ctx.fillText(String(it.sub).slice(0, 12), infoX, midY + 14);
+        }
+
+        const badgeW = 92;
+        const valW = 96;
+        const trackX = rx + (is34 ? 305 : 325);
+        const trackW = Math.max(120, rx + rw - 18 - badgeW - valW - 22 - trackX);
+        const trackH = is34 ? 28 : 32;
+        const pct = Math.max(16, Math.min(100, Number(it.pct) || 60));
+        roundRect(ctx, trackX, midY - trackH / 2, trackW, trackH, trackH / 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.88)';
+        ctx.fill();
+        ctx.strokeStyle = tv.cardBorder;
+        ctx.stroke();
+
+        const fillW = Math.max(trackH, trackW * (pct / 100) * e);
+        const grad = ctx.createLinearGradient(trackX, 0, trackX + fillW, 0);
+        grad.addColorStop(0, tv.primary);
+        grad.addColorStop(1, tv.primaryDeep);
+        roundRect(ctx, trackX, midY - trackH / 2, fillW, trackH, trackH / 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        ctx.textAlign = 'right';
+        ctx.font = `900 ${is34 ? 26 : 29}px ${FONT_STACK}`;
+        ctx.fillStyle = tv.primaryInk;
+        ctx.fillText(String(it.value || ''), rx + rw - 18 - badgeW - 14, midY + 1);
+
+        const bTxt = String(it.badge || '-').slice(0, 7);
+        ctx.font = `800 ${is34 ? 15.5 : 17.5}px ${FONT_STACK}`;
+        const bw = Math.min(badgeW, ctx.measureText(bTxt).width + 20);
+        const bh = is34 ? 30 : 34;
+        roundRect(ctx, rx + rw - 18 - bw, midY - bh / 2, bw, bh, bh / 2);
+        ctx.fillStyle = tv.accentSoftBg;
+        ctx.fill();
+        ctx.strokeStyle = tv.accentBorder;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = tv.accent;
+        ctx.fillText(bTxt, rx + rw - 18 - bw / 2, midY + 1);
+        ctx.restore();
+      });
+    } else if (layout === 'split-compare') {
+      // 左右双栏 PK / 红黑对比
+      const gap = is34 ? 18 : 22;
+      const colW = (bodyW - gap) / 2;
+      const sides = [
+        { x: bodyX, col: page.leftCol || { title: '优选推荐', tag: '优势', items: [] }, isRight: false },
+        { x: bodyX + colW + gap, col: page.rightCol || { title: '重点留意', tag: '注意', items: [] }, isRight: true },
+      ];
+      let ord = 0;
+      sides.forEach(({ x, col, isRight }) => {
+        roundRect(ctx, x, bodyY, colW, bodyH, 20);
+        ctx.fillStyle = tv.cardBg;
+        ctx.fill();
+        ctx.strokeStyle = isRight ? tv.accentBorder : tv.cardBorder;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        const hh = 64;
+        ctx.save();
+        roundRect(ctx, x, bodyY, colW, hh, 20);
+        ctx.clip();
+        const hg = ctx.createLinearGradient(x, bodyY, x + colW, bodyY + hh);
+        hg.addColorStop(0, isRight ? tv.accent : tv.primary);
+        hg.addColorStop(1, isRight ? '#B91C1C' : tv.primaryDeep);
+        ctx.fillStyle = hg;
+        ctx.fillRect(x, bodyY, colW, hh + 20);
+        ctx.restore();
+
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'left';
+        ctx.font = `900 ${is34 ? 25 : 28}px ${FONT_STACK}`;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(String(col.title || ''), x + 22, bodyY + hh / 2 + 1);
+        if (col.tag) {
+          ctx.font = `700 16px ${FONT_STACK}`;
+          const tw = ctx.measureText(col.tag).width + 22;
+          roundRect(ctx, x + colW - 22 - tw, bodyY + (hh - 28) / 2, tw, 28, 14);
+          ctx.fillStyle = 'rgba(255,255,255,0.22)';
+          ctx.fill();
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillText(col.tag, x + colW - 22 - tw / 2, bodyY + hh / 2 + 1);
+        }
+
+        const listItems = col.items || [];
+        const lGap = 11;
+        const lTop = bodyY + hh + 14;
+        const lH = bodyH - hh - 28;
+        const itemH = (lH - lGap * Math.max(0, listItems.length - 1)) / Math.max(1, listItems.length);
+        listItems.forEach((it, idx) => {
+          const iy = lTop + idx * (itemH + lGap);
+          const curOrd = ord++;
+          const p = clamp01((localT - (0.04 + curOrd * stagger)) / enterDur);
+          const e = easeOutCubic(p);
+          const alpha = e * (1 - exitFactor);
+          if (alpha <= 0.01) return;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(0, (1 - e) * 12);
+          roundRect(ctx, x + 16, iy, colW - 32, itemH, 12);
+          ctx.fillStyle = isRight ? tv.accentSoftBg : tv.primarySoftBg;
+          ctx.fill();
+          ctx.fillStyle = isRight ? tv.accent : tv.primary;
+          ctx.fillRect(x + 16, iy, 6, itemH);
+
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          ctx.font = `800 ${is34 ? 22 : 24}px ${FONT_STACK}`;
+          ctx.fillStyle = tv.titleInk;
+          ctx.fillText(String(it.title || '').slice(0, 12), x + 34, iy + 14);
+          if (it.badge) {
+            ctx.textAlign = 'right';
+            ctx.font = `800 15px ${FONT_STACK}`;
+            ctx.fillStyle = isRight ? tv.accent : tv.primary;
+            ctx.fillText(String(it.badge), x + colW - 28, iy + 18);
+          }
+          ctx.textAlign = 'left';
+          ctx.font = `450 ${is34 ? 17.5 : 19.5}px ${FONT_STACK}`;
+          ctx.fillStyle = tv.bodyInk;
+          drawTextLines(ctx, wrapLines(ctx, it.desc || '', colW - 64, 2), x + 34, iy + 48, is34 ? 25 : 28);
+          ctx.restore();
+        });
+      });
+    } else if (layout === 'grid-3col') {
+      // 三栏紧凑速查矩阵
+      const colsN = 3;
+      const rowsN = is34 ? 3 : 4;
+      const gap = is34 ? 14 : 16;
+      const cw = (bodyW - gap * (colsN - 1)) / colsN;
+      const ch = (bodyH - gap * (rowsN - 1)) / rowsN;
+      (page.items || []).slice(0, colsN * rowsN).forEach((it, idx) => {
+        const c = idx % colsN;
+        const r = Math.floor(idx / colsN);
+        const cx = bodyX + c * (cw + gap);
+        const cy = bodyY + r * (ch + gap);
+        animateDraw(it.order ?? idx, () => {
+          roundRect(ctx, cx, cy, cw, ch, 16);
+          ctx.fillStyle = tv.cardBg;
+          ctx.fill();
+          ctx.strokeStyle = tv.cardBorder;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.textBaseline = 'top';
+          ctx.textAlign = 'left';
+          ctx.font = `900 ${is34 ? 24 : 26}px ${FONT_STACK}`;
+          ctx.fillStyle = tv.primary;
+          ctx.fillText(String(it.num || String(idx + 1).padStart(2, '0')), cx + 16, cy + 14);
+          if (it.tag) {
+            drawPill(ctx, String(it.tag).slice(0, 6), cx + cw - 14, cy + 13, 14.5, 9, 4, tv.primarySoftBg, tv.primarySoftInk);
+          }
+
+          ctx.font = `900 ${is34 ? 23 : 25}px ${FONT_STACK}`;
+          ctx.fillStyle = tv.titleInk;
+          let ly = drawTextLines(ctx, wrapLines(ctx, it.title || '', cw - 32, 2), cx + 16, cy + 52, is34 ? 29 : 31);
+
+          if (it.metric) {
+            ly += 8;
+            ctx.font = `800 ${is34 ? 17 : 18.5}px ${FONT_STACK}`;
+            const mw = Math.min(cw - 32, ctx.measureText(String(it.metric)).width + 20);
+            roundRect(ctx, cx + 16, ly, mw, 28, 8);
+            ctx.fillStyle = tv.accentSoftBg;
+            ctx.fill();
+            ctx.strokeStyle = tv.accentBorder;
+            ctx.stroke();
+            ctx.fillStyle = tv.accent;
+            ctx.fillText(String(it.metric), cx + 26, ly + 5);
+            ly += 38;
+          } else ly += 10;
+
+          ctx.font = `450 ${is34 ? 17 : 18.5}px ${FONT_STACK}`;
+          ctx.fillStyle = tv.bodyInk;
+          drawTextLines(ctx, wrapLines(ctx, it.desc || '', cw - 32, 3), cx + 16, ly, is34 ? 24 : 26);
+        });
+      });
+    } else if (layout === 'editorial-list') {
+      // 杂志大序号 + 左侧色条通栏清单
+      const items = page.items || [];
+      const gap = is34 ? 14 : 18;
+      const ih = (bodyH - gap * Math.max(0, items.length - 1)) / Math.max(1, items.length);
+      items.forEach((it, idx) => {
+        const iy = bodyY + idx * (ih + gap);
+        const p = clamp01((localT - (0.04 + (it.order ?? idx) * stagger)) / enterDur);
+        const e = easeOutCubic(p);
+        const alpha = e * (1 - exitFactor);
+        if (alpha <= 0.01) return;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(0, (1 - e) * 10);
+        roundRect(ctx, bodyX, iy, bodyW, ih, 16);
+        ctx.fillStyle = tv.cardBg;
+        ctx.fill();
+        ctx.strokeStyle = tv.cardBorder;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.save();
+        roundRect(ctx, bodyX, iy, bodyW, ih, 16);
+        ctx.clip();
+        ctx.fillStyle = tv.primary;
+        ctx.fillRect(bodyX, iy, 10, ih);
+        ctx.restore();
+
+        const midY = iy + ih / 2;
+        ctx.save();
+        ctx.globalAlpha = alpha * 0.34;
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'center';
+        ctx.font = `900 ${is34 ? 62 : 70}px ${FONT_STACK}`;
+        ctx.fillStyle = tv.primary;
+        ctx.fillText(String(it.num || String(idx + 1).padStart(2, '0')), bodyX + 64, midY + 2);
+        ctx.restore();
+
+        const rightPad = 24;
+        const maxRight = bodyX + bodyW - rightPad - 138;
+        ctx.textBaseline = 'top';
+        ctx.textAlign = 'left';
+        ctx.font = `900 ${is34 ? 28 : 31}px ${FONT_STACK}`;
+        ctx.fillStyle = tv.titleInk;
+        const tStr = String(it.title || '');
+        ctx.fillText(tStr, bodyX + 124, midY - 34);
+        const tw = ctx.measureText(tStr).width;
+        if (it.sub && bodyX + 124 + tw + 12 < maxRight - 60) {
+          ctx.font = `700 ${is34 ? 19 : 21}px ${FONT_STACK}`;
+          ctx.fillStyle = tv.primary;
+          ctx.fillText(String(it.sub).slice(0, 10), bodyX + 124 + tw + 12, midY - 26);
+        }
+        ctx.font = `450 ${is34 ? 19 : 21}px ${FONT_STACK}`;
+        ctx.fillStyle = tv.bodyInk;
+        drawTextLines(ctx, wrapLines(ctx, it.desc || '', maxRight - (bodyX + 124), 2), bodyX + 124, midY + 6, is34 ? 26 : 29);
+
+        if (it.metric) {
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.font = `900 ${is34 ? 26 : 29}px ${FONT_STACK}`;
+          ctx.fillStyle = tv.accent;
+          ctx.fillText(String(it.metric), bodyX + bodyW - rightPad, it.tag ? midY - 14 : midY);
+        }
+        if (it.tag) {
+          drawPill(ctx, String(it.tag), bodyX + bodyW - rightPad, midY + 6, 16, 12, 5, tv.accentSoftBg, tv.accent, tv.accentBorder);
+        }
+        ctx.restore();
+      });
     }
   }
 
@@ -1207,6 +1502,77 @@ export function getExportDims(project, opts = {}) {
   return { scale: q.scale, quality: qKey in QUALITY_MAP ? qKey : '2k', qualityLabel: q.label, width, height, fps, bitrate, is34 };
 }
 
+function escXmlText(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function hasCustomHtmlPage(project) {
+  return (project?.pages || []).some(p => p.layout === 'custom-html' && p.customTemplate);
+}
+
+async function renderCustomHtmlToCanvas(ctx, project, themes, tRaw, dims) {
+  const pages = project?.pages || [];
+  let cursor = 0, activeIdx = Math.max(0, pages.length - 1), pageStart = 0;
+  for (let i = 0; i < pages.length; i++) {
+    const d = Number(pages[i].duration) || 3;
+    if (tRaw >= cursor && tRaw < cursor + d) { activeIdx = i; pageStart = cursor; break; }
+    cursor += d;
+  }
+  const page = pages[activeIdx];
+  const localT = tRaw - pageStart;
+  const H = dims.is34 ? 1440 : 1920;
+  const ct = page?.customTemplate || {};
+  const stagger = page?.stagger ?? 0.12;
+  const enterDur = page?.cardEnterDuration ?? 0.28;
+
+  const sanitize = (str) => String(str || '').replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+  const interp = (tpl, obj) => String(tpl || '').replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_, k) => escXmlText(obj?.[k] ?? ''));
+  const itemTpl = sanitize(ct.itemHtml || '<div class="ch-card">{{num}} {{title}}</div>');
+  const itemsHtml = (page?.items || []).map((it, idx) => {
+    const p = clamp01((localT - (0.04 + (it.order ?? idx) * stagger)) / enterDur);
+    const e = easeOutCubic(p);
+    const inner = interp(itemTpl, {
+      num: it.num || String(idx + 1).padStart(2, '0'),
+      title: it.title || '', sub: it.sub || '', metric: it.metric || it.value || '', tag: it.tag || it.badge || '', desc: it.desc || '',
+    });
+    return `<div class="ch-item" style="opacity:${e.toFixed(3)};transform:translateY(${((1 - e) * 14).toFixed(1)}px);">${inner}</div>`;
+  }).join('');
+
+  const pageHtml = sanitize(ct.pageHtml || '<div>{{items}}</div>')
+    .replace(/\{\{\s*title\s*\}\}/g, escXmlText(project?.meta?.title || ''))
+    .replace(/\{\{\s*titleAccent\s*\}\}/g, escXmlText(project?.meta?.titleAccent || ''))
+    .replace(/\{\{\s*subtitle\s*\}\}/g, escXmlText(project?.meta?.subtitle || ''))
+    .replace(/\{\{\s*eyebrow\s*\}\}/g, escXmlText(page?.eyebrow || project?.meta?.eyebrowBadge || ''))
+    .replace(/\{\{\s*pageLabel\s*\}\}/g, escXmlText(page?.pageLabel || ''))
+    .replace(/\{\{\s*footer\s*\}\}/g, escXmlText(project?.meta?.footer || ''))
+    .replace(/\{\{\{\s*items\s*\}\}\}|\{\{\s*items\s*\}\}/g, itemsHtml);
+
+  const wrapper = document.createElement('div');
+  wrapper.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
+  wrapper.style.width = '1080px';
+  wrapper.style.height = `${H}px`;
+  wrapper.style.overflow = 'hidden';
+  wrapper.style.fontFamily = FONT_STACK;
+  wrapper.innerHTML = `<style>${String(ct.css || '').replace(/<\/style>/gi, '')}</style>${pageHtml}`;
+  const xhtml = new XMLSerializer().serializeToString(wrapper);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="${H}"><foreignObject width="100%" height="100%">${xhtml}</foreignObject></svg>`;
+  const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = new Image();
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = () => reject(new Error('自由版式 SVG foreignObject 渲染失败，建议改用「连接本机工作台」无损 FFmpeg 渲染'));
+      img.src = url;
+    });
+    ctx.setTransform(dims.scale, 0, 0, dims.scale, 0, 0);
+    ctx.clearRect(0, 0, 1080, H);
+    ctx.drawImage(img, 0, 0, 1080, H);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export async function exportCurrentPagePng(project, themes, timeSec, customName = null, opts = {}) {
   if (document.fonts?.ready) await document.fonts.ready;
   const dims = getExportDims(project, opts);
@@ -1216,8 +1582,12 @@ export async function exportCurrentPagePng(project, themes, timeSec, customName 
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-  ctx.scale(dims.scale, dims.scale);
-  drawProjectFrame(ctx, project, themes, timeSec);
+  if (hasCustomHtmlPage(project)) {
+    await renderCustomHtmlToCanvas(ctx, project, themes, timeSec, dims);
+  } else {
+    ctx.scale(dims.scale, dims.scale);
+    drawProjectFrame(ctx, project, themes, timeSec);
+  }
   const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
   const safeTitle = String(project?.meta?.title || 'quick-cards').replace(/[\\/:*?"<>|\s]+/g, '_');
   const filename = customName || `${safeTitle}_${dims.is34 ? '3x4' : '9x16'}_${dims.quality}.png`;
@@ -1326,11 +1696,16 @@ async function encodeWithWebCodecs(project, themes, dims, totalDuration, onProgr
   const totalFrames = Math.max(1, Math.round(totalDuration * dims.fps));
   const frameDurUs = Math.round(1_000_000 / dims.fps);
 
+  const isCustom = hasCustomHtmlPage(project);
   for (let f = 0; f < totalFrames; f++) {
     if (encodeError) throw encodeError;
     const t = f / dims.fps;
-    ctx.setTransform(dims.scale, 0, 0, dims.scale, 0, 0);
-    drawProjectFrame(ctx, project, themes, t);
+    if (isCustom) {
+      await renderCustomHtmlToCanvas(ctx, project, themes, t, dims);
+    } else {
+      ctx.setTransform(dims.scale, 0, 0, dims.scale, 0, 0);
+      drawProjectFrame(ctx, project, themes, t);
+    }
 
     const frame = new VideoFrame(canvas, {
       timestamp: Math.round((f * 1_000_000) / dims.fps),
