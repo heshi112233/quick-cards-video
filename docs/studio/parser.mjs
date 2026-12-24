@@ -579,13 +579,19 @@ function parseRankingRows(script) {
     if (/^(院校|学校|排名|序号)\s*[\/|\s,，]\s*(专业|投档)/.test(line)) continue;
     if (/^(降分\s*=|口径[:：]|说明[:：]|注[:：]|评论区)/.test(line)) continue;
 
-    // 剥离前置序号
+    // 剥离前置序号（支持 01 / 1. / 第1所，）
     let rest = line;
     let explicitNum = null;
-    const nm = rest.match(/^\s*(\d{1,3})\s*[\.、\)）\t\s]\s*(.+)$/);
-    if (nm && !/^\d{3}\s*$/.test(nm[1])) {
-      explicitNum = nm[1];
-      rest = nm[2].trim();
+    const cnMatch = rest.match(/^\s*第\s*([\d一二两三四五六七八九十]+)\s*[所个款项条家种名位步]\s*[，,：:、.\s]\s*(.+)$/u);
+    if (cnMatch) {
+      explicitNum = parseChineseNum(cnMatch[1]);
+      rest = cnMatch[2].trim();
+    } else {
+      const nm = rest.match(/^\s*(\d{1,3})\s*[\.、\)）\t\s]\s*(.+)$/);
+      if (nm && !/^\d{3}\s*$/.test(nm[1])) {
+        explicitNum = nm[1];
+        rest = nm[2].trim();
+      }
     }
 
     // 支持制表符 / | / 逗号 / 多空格切分
@@ -593,7 +599,11 @@ function parseRankingRows(script) {
     if (parts.length < 3) parts = rest.split(/[，,]+/).map(s => s.trim()).filter(Boolean);
     if (parts.length < 3) parts = rest.split(/\s+/).map(s => s.trim()).filter(Boolean);
 
-    if (parts.length >= 3) {
+    // 优先检测“口播自然句”（含句号/学费/适合等长句且第 2 段并非纯数字分数）
+    const hasOralSyntax = (/[。；]/.test(rest) && parts.length >= 2)
+      || (parts.length >= 3 && !/^\d{2,3}(?:\.\d+)?$/.test(parts[2] || '') && /(学费|万|适合|offer|校测|保研|奖学金|新工科)/i.test(rest));
+
+    if (parts.length >= 3 && !hasOralSyntax) {
       let school = parts[0];
       let major = parts[1];
       if (parts[0].includes('·')) {
@@ -607,26 +617,42 @@ function parseRankingRows(script) {
       const drop = parts[4] ? String(parts[4]).replace(/[-分\s]/g, '') : '';
       rows.push({
         num: String(explicitNum || rows.length + 1).padStart(2, '0'),
-        school: smartTruncate(school, 12),
+        school: smartTruncate(school, 14),
         major: smartTruncate(major, 14),
-        score: smartTruncate(score, 6),
-        extra: smartTruncate(extra, 6) || '-',
-        drop: smartTruncate(drop, 5),
+        score: smartTruncate(score, 12),
+        extra: smartTruncate(extra, 12) || '-',
+        drop: smartTruncate(drop, 8),
       });
     } else {
-      // 自然语言兜底提取：学校 + 专业 + 三位数分数 + 学费 + 降分
-      const scMatch = line.match(/\b(4\d{2}|5\d{2}|6\d{2}|7\d{2})\b/);
-      const feeMatch = line.match(/(\d+(?:\.\d+)?\s*万)/);
-      const dropMatch = line.match(/(?:降分|低|降)\s*(\d{1,3})\s*分?/);
-      if (scMatch) {
-        const before = line.slice(0, scMatch.index).trim();
-        const segs = before.split(/[·•\s，,：:]+/).filter(Boolean);
+      // 自然语言兜底提取：同时兼容“有分数”与“口播盘点句”
+      const scMatch = rest.match(/\b(4\d{2}|5\d{2}|6\d{2}|7\d{2})\s*分?\b/);
+      const explicitFeeMatch = rest.match(/((?:四年|4年|三年|3年|一年)?总?学费(?:只要|约|仅)?\s*\d+(?:\.\d+)?(?:[-–~]\d+(?:\.\d+)?)?\s*万)/);
+      const feeMatch = explicitFeeMatch || rest.match(/(\d+(?:\.\d+)?(?:[-–~]\d+(?:\.\d+)?)?\s*万)/);
+      const dropMatch = rest.match(/(?:降分|低|降)\s*(\d{1,3})\s*分?/);
+
+      const segs = rest.split(/[。！？；，,]+/).map(s => cleanText(s)).filter(Boolean);
+      if (scMatch && segs.length <= 2) {
+        const before = rest.slice(0, scMatch.index).trim();
+        const bSegs = before.split(/[·•\s，,：:]+/).filter(Boolean);
         rows.push({
           num: String(explicitNum || rows.length + 1).padStart(2, '0'),
-          school: smartTruncate(segs[0] || before, 12),
-          major: smartTruncate(segs.slice(1).join(' '), 14),
+          school: smartTruncate(bSegs[0] || before, 14),
+          major: smartTruncate(bSegs.slice(1).join(' '), 14),
           score: scMatch[1],
           extra: feeMatch ? feeMatch[1].replace(/\s+/g, '') : '-',
+          drop: dropMatch ? dropMatch[1] : '',
+        });
+      } else if (segs.length >= 2) {
+        // 口播盘点句：校名 + 简短亮点 + 核心特色（列2）+ 学费/分数（列3）
+        const schoolName = smartTruncate(segs[0], 14);
+        const highlight = segs.find((s, idx) => idx > 0 && !/(学费|适合|建议|面向)/.test(s) && s.length <= 16) || segs[1] || '';
+        const feeText = feeMatch ? feeMatch[1].replace(/\s+/g, '') : (scMatch ? `${scMatch[1]}分` : '-');
+        rows.push({
+          num: String(explicitNum || rows.length + 1).padStart(2, '0'),
+          school: schoolName,
+          major: smartTruncate(segs[1] && segs[1] !== highlight ? segs[1] : '', 10),
+          score: smartTruncate(highlight, 10),
+          extra: smartTruncate(feeText, 10) || '-',
           drop: dropMatch ? dropMatch[1] : '',
         });
       }
@@ -661,6 +687,43 @@ function generateRankingProject(input = {}) {
     throw new Error('未能识别排行榜行数据，请按「校名 专业 分数 学费 降分」每行一条输入');
   }
 
+  // 检测列2是否主要为非纯数字中文短语，如果是则自动优化列宽与初始字号防溢出
+  const textScoreCount = allRows.filter(r => /[^\d.,+\-%\s]/.test(String(r.score || ''))).length;
+  const isTextScore = textScoreCount > allRows.length * 0.4;
+  const hasAnyDrop = allRows.some(r => String(r.drop || '').trim() !== '');
+  const defaultCols = isTextScore
+    ? ['院校 / 名称', '核心特色', '学费 / 分数', hasAnyDrop ? '降分' : '亮点']
+    : ['院校 / 专业', '投档分', '学费', '降分'];
+
+  const buildDefaultTableStyle = () => {
+    if (isTextScore) {
+      return {
+        rowHeight: 0,
+        rowGap: aspect === '9:16' ? 9 : 8,
+        colWidths: [0, 200, 162, hasAnyDrop ? 100 : 88],
+        headers: [
+          { align: 'left' },
+          { align: 'center' },
+          { align: 'center' },
+          { align: 'center', hidden: !hasAnyDrop },
+        ],
+        cols: [
+          { align: 'left', fontSize: aspect === '9:16' ? 23 : 22, lineHeight: 1.2 },
+          { align: 'center', fontSize: aspect === '9:16' ? 20 : 19, lineHeight: 1.22, fontWeight: 700 },
+          { align: 'center', fontSize: aspect === '9:16' ? 19 : 18, lineHeight: 1.2 },
+          { align: 'center', hidden: !hasAnyDrop },
+        ],
+      };
+    }
+    return {
+      rowHeight: 0,
+      rowGap: aspect === '9:16' ? 9 : 8,
+      colWidths: aspect === '9:16' ? [0, 126, 106, 104] : [0, 122, 104, 100],
+      headers: [{ align: 'left' }, { align: 'center' }, { align: 'center' }, { align: 'center' }],
+      cols: [{ align: 'left' }, { align: 'center' }, { align: 'center' }, { align: 'center' }],
+    };
+  };
+
   const slotCount = aspect === '9:16' ? 16 : 12;
   const pageChunks = [];
   for (let i = 0; i < allRows.length; i += slotCount) {
@@ -684,7 +747,8 @@ function generateRankingProject(input = {}) {
       stagger: isFast ? 0.11 : 0.18,
       cardEnterDuration: isFast ? 0.24 : 0.30,
       exitDuration: pIdx === totalPages - 1 ? 0 : (isFast ? 0.20 : 0.30),
-      columns: ['院校 / 专业', '投档分', '学费', '降分'],
+      columns: [...defaultCols],
+      tableStyle: buildDefaultTableStyle(),
       rows: chunk.map((r, ri) => ({ ...r, order: ri })),
     };
   });

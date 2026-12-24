@@ -66,7 +66,7 @@
       flex: 1;
       min-height: 0;
       display: grid;
-      grid-template-columns: 470px 1fr;
+      grid-template-columns: 500px 1fr;
     }
     .sidebar {
       background: #12161D;
@@ -256,6 +256,157 @@
       color: #A5F3FC;
       word-break: break-all;
     }
+    /* 元素与表格精修面板 */
+    .panel.inspector {
+      border-color: #2563EB;
+      background: linear-gradient(180deg, #131B2A 0%, #161B22 100%);
+    }
+    .sel-bar {
+      background: #0D1117;
+      border: 1px solid #2A313C;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 11.5px;
+      color: #93C5FD;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .insp-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+    .insp-tab {
+      padding: 6px 8px;
+      font-size: 11.5px;
+      background: #0D1117;
+      border: 1px solid #30363D;
+      border-radius: 7px;
+      color: #9FB1C3;
+    }
+    .insp-tab.active {
+      background: #1D4ED8;
+      border-color: #3B82F6;
+      color: #FFFFFF;
+    }
+    .col-pills {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+    .col-pill {
+      padding: 5px 6px;
+      font-size: 11.5px;
+      background: #0D1117;
+      border: 1px solid #30363D;
+      border-radius: 6px;
+      color: #9FB1C3;
+    }
+    .col-pill.active {
+      background: #0D8A82;
+      border-color: #26C6BA;
+      color: #FFFFFF;
+    }
+    .insp-section {
+      background: #0D1117;
+      border: 1px solid #262C36;
+      border-radius: 8px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .insp-section-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #C9D1D9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .align-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3px;
+    }
+    .align-btn {
+      padding: 5px 4px;
+      font-size: 11px;
+      background: #161B22;
+      border: 1px solid #30363D;
+      border-radius: 5px;
+      color: #9FB1C3;
+    }
+    .align-btn.active {
+      background: #2563EB;
+      border-color: #60A5FA;
+      color: #FFFFFF;
+    }
+    .row-editor-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 240px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .row-editor-item {
+      background: #12161D;
+      border: 1px solid #262C36;
+      border-radius: 7px;
+      padding: 6px 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .row-editor-item.active {
+      border-color: #3B82F6;
+      background: #141E30;
+    }
+    .row-editor-grid {
+      display: grid;
+      grid-template-columns: 38px 1fr 1fr;
+      gap: 4px;
+    }
+    .row-editor-grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 0.8fr auto;
+      gap: 4px;
+      align-items: center;
+    }
+    .insp-color-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: #9FB1C3;
+    }
+    .insp-color-row input[type="color"] {
+      width: 30px;
+      height: 24px;
+      padding: 1px;
+      border: 1px solid #30363D;
+      border-radius: 4px;
+      background: #0D1117;
+      cursor: pointer;
+    }
+    .insp-slider-row {
+      display: grid;
+      grid-template-columns: 58px 1fr 48px;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: #9FB1C3;
+    }
+    .insp-slider-row span:last-child {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: #E6EDF3;
+      font-weight: 700;
+    }
   </style>
 </head>
 <body>
@@ -343,6 +494,24 @@
             <input type="password" id="aiApiKey" placeholder="API Key（仅存本机浏览器，不上传）" />
           </div>
         </details>
+      </div>
+
+      <!-- 元素与表格精修面板 -->
+      <div class="panel inspector" id="inspectorPanel">
+        <div class="row" style="justify-content:space-between;">
+          <span class="panel-title">🎛️ 元素与表格精修（点画布直接改）</span>
+          <button id="btnResetPageStyle" class="mini-btn">恢复本页默认</button>
+        </div>
+        <div class="sel-bar">
+          <span id="selStatusText">点击右侧预览区表头、单元格或标题可直改</span>
+          <button id="btnClearSel" class="mini-btn" style="display:none;">取消选中</button>
+        </div>
+        <div class="insp-tabs">
+          <button class="insp-tab active" data-tab="cols">表头与列</button>
+          <button class="insp-tab" data-tab="rows">行文案与单格</button>
+          <button class="insp-tab" data-tab="header">标题与页脚</button>
+        </div>
+        <div id="inspBody" style="display:flex;flex-direction:column;gap:8px;"></div>
       </div>
 
       <!-- 预设与画幅微调 -->
@@ -447,6 +616,22 @@
     let AGENT_PAUSED = false;
     let DEFAULT_OUTPUT_DIR = 'E:\\AI 生成\\quick-cards-output';
 
+    // 元素精修状态
+    let INSP_TAB = 'cols';
+    let INSP_COL = 1;
+    let INSP_HEADER_KEY = 'title';
+    let SELECTED_TARGET = null;
+    let INSP_SYNC_TIMER = null;
+
+    const FONT_OPTIONS = [
+      { value: '', label: '默认（思源黑体）' },
+      { value: 'sans', label: '思源黑体（现代）' },
+      { value: 'serif', label: '思源宋体（报刊）' },
+      { value: 'rounded', label: '圆体（亲和）' },
+      { value: 'kai', label: '楷体（文教）' },
+      { value: 'mono', label: '等宽体（数字）' },
+    ];
+
     const frame = document.getElementById('previewFrame');
     const statusBox = document.getElementById('statusBox');
 
@@ -477,8 +662,519 @@
       if (typeof timeOverride === 'number') CUR_T = Math.min(tot, Math.max(0, timeOverride));
       document.getElementById('scrubber').value = String(CUR_T);
       document.getElementById('timeText').textContent = `${CUR_T.toFixed(1)}s / ${tot.toFixed(1)}s`;
-      frame.contentWindow?.postMessage({ type: 'loadProject', data: CURRENT, themes: THEMES, time: CUR_T }, '*');
+      frame.contentWindow?.postMessage({ type: 'loadProject', data: CURRENT, themes: THEMES, time: CUR_T, target: SELECTED_TARGET }, '*');
       updateJumpButtons();
+    }
+
+    function getActivePageInfo() {
+      const pages = CURRENT?.pages || [];
+      let activeIdx = 0;
+      let cursor = 0;
+      for (let i = 0; i < pages.length; i++) {
+        const d = Number(pages[i].duration) || 3;
+        if (CUR_T >= cursor && CUR_T < cursor + d) { activeIdx = i; break; }
+        if (i === pages.length - 1) activeIdx = i;
+        cursor += d;
+      }
+      return { pageIdx: activeIdx, page: pages[activeIdx] || null };
+    }
+
+    function commitInspectorChange(rerenderInspector = false) {
+      if (!CURRENT) return;
+      document.getElementById('jsonEditor').value = JSON.stringify(CURRENT, null, 2);
+      frame.contentWindow?.postMessage({ type: 'loadProject', data: CURRENT, themes: THEMES, time: CUR_T, target: SELECTED_TARGET }, '*');
+      if (rerenderInspector) renderInspector();
+      clearTimeout(INSP_SYNC_TIMER);
+      INSP_SYNC_TIMER = setTimeout(() => pushProjectToServer(), 220);
+    }
+
+    function ensureTableStyle(page) {
+      if (!page.tableStyle || typeof page.tableStyle !== 'object') {
+        page.tableStyle = {};
+      }
+      const ts = page.tableStyle;
+      if (!Array.isArray(ts.colWidths)) {
+        const is916 = CURRENT?.meta?.aspect === '9:16';
+        ts.colWidths = is916 ? [0, 126, 106, 104] : [0, 122, 104, 100];
+      }
+      if (!Array.isArray(ts.headers)) ts.headers = [{}, {}, {}, {}];
+      while (ts.headers.length < 4) ts.headers.push({});
+      if (!Array.isArray(ts.cols)) ts.cols = [{}, {}, {}, {}];
+      while (ts.cols.length < 4) ts.cols.push({});
+      return ts;
+    }
+
+    function escAttr(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function buildFontOptionsHtml(currentVal) {
+      return FONT_OPTIONS.map(o => `<option value="${o.value}" ${String(currentVal || '') === o.value ? 'selected' : ''}>${o.label}</option>`).join('');
+    }
+
+    function buildAlignHtml(currentVal, attr) {
+      const val = currentVal || '';
+      return `<div class="align-group" ${attr}>
+        <button type="button" class="align-btn ${val === 'left' ? 'active' : ''}" data-align="left">左</button>
+        <button type="button" class="align-btn ${val === 'center' ? 'active' : ''}" data-align="center">中</button>
+        <button type="button" class="align-btn ${val === 'right' ? 'active' : ''}" data-align="right">右</button>
+      </div>`;
+    }
+
+    function updateSelStatusText() {
+      const txtEl = document.getElementById('selStatusText');
+      const clearBtn = document.getElementById('btnClearSel');
+      if (!SELECTED_TARGET) {
+        txtEl.textContent = '点击右侧预览区表头、单元格或标题可直改';
+        clearBtn.style.display = 'none';
+        return;
+      }
+      clearBtn.style.display = 'inline-block';
+      const t = SELECTED_TARGET;
+      if (t.kind === 'th') {
+        const pg = CURRENT?.pages?.[t.pageIdx];
+        const colName = pg?.columns?.[t.col] || `列${t.col + 1}`;
+        txtEl.textContent = `已选中：表头第 ${t.col + 1} 列 · ${colName}`;
+      } else if (t.kind === 'cell') {
+        txtEl.textContent = `已选中：第 ${t.rowIdx + 1} 行 · 第 ${t.col + 1} 列单元格`;
+      } else if (t.kind === 'header') {
+        const nameMap = { eyebrow: '眉题胶囊', title: '主标题', subtitle: '副标题', formula: '公式说明条', footer: '底部口径' };
+        txtEl.textContent = `已选中：${nameMap[t.key] || t.key}`;
+      } else if (t.kind === 'card') {
+        txtEl.textContent = `已选中：第 ${t.pageIdx + 1} 页 · 第 ${t.cardIdx + 1} 张卡片`;
+      }
+    }
+
+    function renderInspector() {
+      updateSelStatusText();
+      document.querySelectorAll('.insp-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === INSP_TAB));
+      const box = document.getElementById('inspBody');
+      if (!box || !CURRENT) return;
+      const { pageIdx, page } = getActivePageInfo();
+      const isTable = page?.layout === 'ranking-table';
+      const is916 = CURRENT?.meta?.aspect === '9:16';
+
+      if (INSP_TAB === 'cols') {
+        if (!isTable) {
+          // 卡片模板全局样式
+          const cs = CURRENT.meta.cardStyle || {};
+          box.innerHTML = `
+            <div class="insp-section">
+              <div class="insp-section-title">卡片通用排版（当前为双栏卡片页）</div>
+              <div class="grid2">
+                <label class="mini">字体
+                  <select id="csFont">${buildFontOptionsHtml(cs.fontFamily)}</select>
+                </label>
+                <label class="mini">对齐方式
+                  ${buildAlignHtml(cs.align, 'id="csAlign"')}
+                </label>
+              </div>
+              <div class="insp-slider-row"><span>标题字号</span><input type="range" id="csTitleSize" min="18" max="42" step="1" value="${cs.titleSize || (is916 ? 29 : 26)}" /><span>${cs.titleSize || '默认'}</span></div>
+              <div class="insp-slider-row"><span>亮点字号</span><input type="range" id="csTealSize" min="14" max="32" step="1" value="${cs.tealSize || (is916 ? 23 : 21)}" /><span>${cs.tealSize || '默认'}</span></div>
+              <div class="insp-slider-row"><span>正文字号</span><input type="range" id="csBodySize" min="14" max="30" step="1" value="${cs.bodySize || (is916 ? 22 : 20)}" /><span>${cs.bodySize || '默认'}</span></div>
+              <div class="insp-slider-row"><span>文本行高</span><input type="range" id="csLineHeight" min="1.0" max="2.0" step="0.05" value="${cs.lineHeight || 1.42}" /><span>${cs.lineHeight || '默认'}</span></div>
+              <div class="row" style="flex-wrap:wrap;gap:10px;">
+                <label class="insp-color-row">标题色 <input type="color" id="csTitleColor" value="${cs.titleColor || '#0F172A'}" /></label>
+                <label class="insp-color-row">亮点色 <input type="color" id="csTealColor" value="${cs.tealColor || '#0D8A82'}" /></label>
+                <label class="insp-color-row">正文色 <input type="color" id="csBodyColor" value="${cs.bodyColor || '#263238'}" /></label>
+              </div>
+              <div class="row" style="justify-content:flex-end;">
+                <button type="button" class="mini-btn" id="csReset">清除卡片样式</button>
+              </div>
+            </div>
+          `;
+          const ensureCs = () => { if (!CURRENT.meta.cardStyle) CURRENT.meta.cardStyle = {}; return CURRENT.meta.cardStyle; };
+          box.querySelector('#csFont').onchange = (e) => { if (e.target.value) ensureCs().fontFamily = e.target.value; else delete ensureCs().fontFamily; commitInspectorChange(); };
+          box.querySelectorAll('#csAlign .align-btn').forEach(b => b.onclick = () => { ensureCs().align = b.dataset.align; commitInspectorChange(true); });
+          ['TitleSize', 'TealSize', 'BodySize'].forEach(k => {
+            const key = k[0].toLowerCase() + k.slice(1);
+            const inp = box.querySelector(`#cs${k}`);
+            inp.oninput = () => { ensureCs()[key] = Number(inp.value); inp.nextElementSibling.textContent = `${inp.value}px`; commitInspectorChange(); };
+          });
+          box.querySelector('#csLineHeight').oninput = (e) => { ensureCs().lineHeight = Number(e.target.value); e.target.nextElementSibling.textContent = e.target.value; commitInspectorChange(); };
+          box.querySelector('#csTitleColor').oninput = (e) => { ensureCs().titleColor = e.target.value; commitInspectorChange(); };
+          box.querySelector('#csTealColor').oninput = (e) => { ensureCs().tealColor = e.target.value; commitInspectorChange(); };
+          box.querySelector('#csBodyColor').oninput = (e) => { ensureCs().bodyColor = e.target.value; commitInspectorChange(); };
+          box.querySelector('#csReset').onclick = () => { delete CURRENT.meta.cardStyle; commitInspectorChange(true); };
+          return;
+        }
+
+        const ts = ensureTableStyle(page);
+        if (!Array.isArray(page.columns)) page.columns = ['院校 / 专业', '投档分', '学费', '降分'];
+        const c = INSP_COL;
+        const hSt = ts.headers[c] || {};
+        const cSt = ts.cols[c] || {};
+        const colNames = ['列1 名称', '列2 核心', '列3 辅助', '列4 徽章'];
+        const defaultW = is916 ? [0, 126, 106, 104] : [0, 122, 104, 100];
+        const curW = c > 0 ? (Number(ts.colWidths[c]) || defaultW[c]) : 0;
+        const isHidden = Boolean(hSt.hidden || cSt.hidden);
+        const curRowH = Number(ts.rowHeight) || 0;
+        const curGap = ts.rowGap != null ? Number(ts.rowGap) : (is916 ? 9 : 8);
+
+        box.innerHTML = `
+          <div class="insp-section">
+            <div class="insp-section-title">
+              <span>表格整体尺寸</span>
+              <button type="button" class="mini-btn" id="btnApplyAllPages">应用到全部页</button>
+            </div>
+            <div class="insp-slider-row"><span>槽位行高</span><input type="range" id="tsRowH" min="0" max="140" step="2" value="${curRowH}" /><span>${curRowH === 0 ? '自动' : `${curRowH}px`}</span></div>
+            <div class="insp-slider-row"><span>行间距</span><input type="range" id="tsRowGap" min="2" max="24" step="1" value="${curGap}" /><span>${curGap}px</span></div>
+          </div>
+
+          <div class="col-pills">
+            ${colNames.map((n, i) => `<button type="button" class="col-pill ${i === c ? 'active' : ''}" data-col="${i}">${n}</button>`).join('')}
+          </div>
+
+          <div class="insp-section">
+            <div class="insp-section-title">
+              <span>第 ${c + 1} 列表头</span>
+              <label style="font-weight:500;font-size:11px;display:flex;align-items:center;gap:4px;cursor:pointer;">
+                <input type="checkbox" id="colHidden" ${isHidden ? 'checked' : ''} /> 隐藏本列
+              </label>
+            </div>
+            <input type="text" id="thText" value="${escAttr(page.columns[c] || '')}" placeholder="输入表头文案" />
+            ${c > 0 ? `<div class="insp-slider-row"><span>本列宽度</span><input type="range" id="colWidth" min="64" max="340" step="2" value="${curW}" /><span>${curW}px</span></div>` : '<div class="panel-sub">第 1 列会自动铺满剩余宽度。</div>'}
+            <div class="grid2">
+              <label class="mini">表头字体
+                <select id="thFont">${buildFontOptionsHtml(hSt.fontFamily)}</select>
+              </label>
+              <label class="mini">表头对齐
+                ${buildAlignHtml(hSt.align || (c === 0 ? 'left' : (c === 3 ? 'right' : 'center')), 'id="thAlign"')}
+              </label>
+            </div>
+            <div class="insp-slider-row"><span>表头字号</span><input type="range" id="thSize" min="14" max="40" step="1" value="${hSt.fontSize || (is916 ? 24 : 22)}" /><span>${hSt.fontSize ? `${hSt.fontSize}px` : '默认'}</span></div>
+            <div class="insp-slider-row"><span>表头行高</span><input type="range" id="thLH" min="1.0" max="2.0" step="0.05" value="${hSt.lineHeight || 1.18}" /><span>${hSt.lineHeight || '默认'}</span></div>
+            <div class="row" style="flex-wrap:wrap;gap:10px;">
+              <label class="insp-color-row">文字色 <input type="color" id="thColor" value="${hSt.color || (c === 3 ? '#FFFFFF' : '#0F2544')}" /></label>
+              <label class="insp-color-row">背景色 <input type="color" id="thBg" value="${(hSt.bgColor && hSt.bgColor !== 'transparent') ? hSt.bgColor : (c === 3 ? '#EF4444' : '#FFFFFF')}" /></label>
+              <button type="button" class="mini-btn" id="thClearBg">${c === 3 ? '去胶囊底' : '无底色'}</button>
+            </div>
+          </div>
+
+          <div class="insp-section">
+            <div class="insp-section-title">第 ${c + 1} 列内容样式（整列统一）</div>
+            <div class="grid2">
+              <label class="mini">内容字体
+                <select id="colFont">${buildFontOptionsHtml(cSt.fontFamily)}</select>
+              </label>
+              <label class="mini">字重粗细
+                <select id="colWeight">
+                  <option value="" ${!cSt.fontWeight ? 'selected' : ''}>默认</option>
+                  <option value="400" ${String(cSt.fontWeight) === '400' ? 'selected' : ''}>常规 (400)</option>
+                  <option value="600" ${String(cSt.fontWeight) === '600' ? 'selected' : ''}>中粗 (600)</option>
+                  <option value="700" ${String(cSt.fontWeight) === '700' ? 'selected' : ''}>加粗 (700)</option>
+                  <option value="900" ${String(cSt.fontWeight) === '900' ? 'selected' : ''}>特粗 (900)</option>
+                </select>
+              </label>
+            </div>
+            <label class="mini">水平对齐方式
+              ${buildAlignHtml(cSt.align || (c === 0 ? 'left' : (c === 3 ? 'right' : 'center')), 'id="colAlign"')}
+            </label>
+            <div class="insp-slider-row"><span>内容字号</span><input type="range" id="colSize" min="12" max="44" step="1" value="${cSt.fontSize || (c === 1 ? (is916 ? 32 : 31) : (is916 ? 24 : 22))}" /><span>${cSt.fontSize ? `${cSt.fontSize}px` : '自动'}</span></div>
+            <div class="insp-slider-row"><span>内容行高</span><input type="range" id="colLH" min="1.0" max="2.0" step="0.05" value="${cSt.lineHeight || 1.18}" /><span>${cSt.lineHeight || '默认'}</span></div>
+            <div class="row" style="flex-wrap:wrap;gap:10px;">
+              <label class="insp-color-row">${c === 0 ? '校名色' : '文字色'} <input type="color" id="colColor" value="${cSt.color || (c === 1 ? '#081226' : (c === 3 ? '#EF4444' : '#0F2544'))}" /></label>
+              ${c === 0 ? `<label class="insp-color-row">专业色 <input type="color" id="colMajorColor" value="${cSt.majorColor || '#0B63F6'}" /></label>` : ''}
+              ${c === 3 ? `<label class="insp-color-row">徽章底色 <input type="color" id="colBg" value="${(cSt.bgColor && cSt.bgColor !== 'transparent') ? cSt.bgColor : '#FEF2F2'}" /></label><label class="insp-color-row">边框色 <input type="color" id="colBorder" value="${cSt.borderColor || '#FECACA'}" /></label><button type="button" class="mini-btn" id="colClearBg">去徽章底</button>` : `<label class="insp-color-row">底色 <input type="color" id="colBg" value="${cSt.bgColor || '#FFFFFF'}" /></label><button type="button" class="mini-btn" id="colClearBg">清底色</button>`}
+            </div>
+          </div>
+        `;
+
+        box.querySelector('#tsRowH').oninput = (e) => { ts.rowHeight = Number(e.target.value); e.target.nextElementSibling.textContent = ts.rowHeight === 0 ? '自动' : `${ts.rowHeight}px`; commitInspectorChange(); };
+        box.querySelector('#tsRowGap').oninput = (e) => { ts.rowGap = Number(e.target.value); e.target.nextElementSibling.textContent = `${ts.rowGap}px`; commitInspectorChange(); };
+        box.querySelector('#btnApplyAllPages').onclick = () => {
+          const snap = JSON.parse(JSON.stringify(ts));
+          const colSnap = [...page.columns];
+          (CURRENT.pages || []).forEach(pg => {
+            if (pg.layout === 'ranking-table') {
+              pg.tableStyle = JSON.parse(JSON.stringify(snap));
+              pg.columns = [...colSnap];
+            }
+          });
+          commitInspectorChange();
+          showToast('✓ 已将表头与列样式同步到全部表格页');
+        };
+        box.querySelectorAll('.col-pill').forEach(b => b.onclick = () => {
+          INSP_COL = Number(b.dataset.col);
+          SELECTED_TARGET = { kind: 'th', pageIdx, col: INSP_COL };
+          frame.contentWindow?.postMessage({ type: 'highlightTarget', target: SELECTED_TARGET }, '*');
+          renderInspector();
+        });
+        box.querySelector('#colHidden').onchange = (e) => {
+          hSt.hidden = e.target.checked;
+          cSt.hidden = e.target.checked;
+          ts.headers[c] = hSt;
+          ts.cols[c] = cSt;
+          commitInspectorChange();
+        };
+        box.querySelector('#thText').oninput = (e) => { page.columns[c] = e.target.value; commitInspectorChange(); };
+        if (c > 0) {
+          box.querySelector('#colWidth').oninput = (e) => { ts.colWidths[c] = Number(e.target.value); e.target.nextElementSibling.textContent = `${e.target.value}px`; commitInspectorChange(); };
+        }
+        box.querySelector('#thFont').onchange = (e) => { if (e.target.value) hSt.fontFamily = e.target.value; else delete hSt.fontFamily; ts.headers[c] = hSt; commitInspectorChange(); };
+        box.querySelectorAll('#thAlign .align-btn').forEach(b => b.onclick = () => { hSt.align = b.dataset.align; ts.headers[c] = hSt; commitInspectorChange(true); });
+        box.querySelector('#thSize').oninput = (e) => { hSt.fontSize = Number(e.target.value); e.target.nextElementSibling.textContent = `${e.target.value}px`; ts.headers[c] = hSt; commitInspectorChange(); };
+        box.querySelector('#thLH').oninput = (e) => { hSt.lineHeight = Number(e.target.value); e.target.nextElementSibling.textContent = e.target.value; ts.headers[c] = hSt; commitInspectorChange(); };
+        box.querySelector('#thColor').oninput = (e) => { hSt.color = e.target.value; ts.headers[c] = hSt; commitInspectorChange(); };
+        box.querySelector('#thBg').oninput = (e) => { hSt.bgColor = e.target.value; ts.headers[c] = hSt; commitInspectorChange(); };
+        box.querySelector('#thClearBg').onclick = () => { hSt.bgColor = 'transparent'; ts.headers[c] = hSt; commitInspectorChange(); };
+
+        box.querySelector('#colFont').onchange = (e) => { if (e.target.value) cSt.fontFamily = e.target.value; else delete cSt.fontFamily; ts.cols[c] = cSt; commitInspectorChange(); };
+        box.querySelector('#colWeight').onchange = (e) => { if (e.target.value) cSt.fontWeight = Number(e.target.value); else delete cSt.fontWeight; ts.cols[c] = cSt; commitInspectorChange(); };
+        box.querySelectorAll('#colAlign .align-btn').forEach(b => b.onclick = () => { cSt.align = b.dataset.align; ts.cols[c] = cSt; commitInspectorChange(true); });
+        box.querySelector('#colSize').oninput = (e) => { cSt.fontSize = Number(e.target.value); e.target.nextElementSibling.textContent = `${e.target.value}px`; ts.cols[c] = cSt; commitInspectorChange(); };
+        box.querySelector('#colLH').oninput = (e) => { cSt.lineHeight = Number(e.target.value); e.target.nextElementSibling.textContent = e.target.value; ts.cols[c] = cSt; commitInspectorChange(); };
+        box.querySelector('#colColor').oninput = (e) => { cSt.color = e.target.value; ts.cols[c] = cSt; commitInspectorChange(); };
+        if (c === 0) {
+          box.querySelector('#colMajorColor').oninput = (e) => { cSt.majorColor = e.target.value; ts.cols[c] = cSt; commitInspectorChange(); };
+        }
+        if (c === 3) {
+          box.querySelector('#colBorder').oninput = (e) => { cSt.borderColor = e.target.value; ts.cols[c] = cSt; commitInspectorChange(); };
+        }
+        box.querySelector('#colBg').oninput = (e) => { cSt.bgColor = e.target.value; ts.cols[c] = cSt; commitInspectorChange(); };
+        box.querySelector('#colClearBg').onclick = () => {
+          if (c === 3) cSt.bgColor = 'transparent';
+          else delete cSt.bgColor;
+          ts.cols[c] = cSt;
+          commitInspectorChange();
+        };
+        return;
+      }
+
+      if (INSP_TAB === 'rows') {
+        if (!isTable) {
+          const cards = page?.cards || [];
+          const selCardIdx = (SELECTED_TARGET?.kind === 'card' && SELECTED_TARGET.pageIdx === pageIdx) ? SELECTED_TARGET.cardIdx : 0;
+          const card = cards[selCardIdx];
+          if (!card) {
+            box.innerHTML = '<div class="panel-sub">当前页暂无可编辑卡片。</div>';
+            return;
+          }
+          box.innerHTML = `
+            <div class="insp-section">
+              <div class="insp-section-title">本页卡片文案精修（共 ${cards.length} 张）</div>
+              <select id="cardPickSel">
+                ${cards.map((cd, i) => `<option value="${i}" ${i === selCardIdx ? 'selected' : ''}>${escAttr(cd.num)} · ${escAttr(String(cd.name).replace(/\n/g, ' '))}</option>`).join('')}
+              </select>
+              <div class="grid2">
+                <label class="mini">编号<input type="text" id="cdNum" value="${escAttr(card.num)}" /></label>
+                <label class="mini">主胶囊<input type="text" id="cdB0" value="${escAttr(card.badges?.[0]?.text || '')}" /></label>
+              </div>
+              <label class="mini">标题名称（可回车换行）<textarea id="cdName" style="height:48px;">${escAttr(card.name)}</textarea></label>
+              <label class="mini">核心亮点<input type="text" id="cdTeal" value="${escAttr(card.teal || '')}" /></label>
+              <label class="mini">强调标签<input type="text" id="cdAmber" value="${escAttr(card.amber || '')}" /></label>
+              <label class="mini">正文摘要<textarea id="cdBody" style="height:60px;">${escAttr(card.body || '')}</textarea></label>
+            </div>
+          `;
+          box.querySelector('#cardPickSel').onchange = (e) => {
+            SELECTED_TARGET = { kind: 'card', pageIdx, cardIdx: Number(e.target.value) };
+            frame.contentWindow?.postMessage({ type: 'highlightTarget', target: SELECTED_TARGET }, '*');
+            renderInspector();
+          };
+          box.querySelector('#cdNum').oninput = (e) => { card.num = e.target.value; commitInspectorChange(); };
+          box.querySelector('#cdName').oninput = (e) => { card.name = e.target.value; commitInspectorChange(); };
+          box.querySelector('#cdB0').oninput = (e) => { if (!card.badges) card.badges = [{ text: '', style: 'primary' }]; card.badges[0].text = e.target.value; commitInspectorChange(); };
+          box.querySelector('#cdTeal').oninput = (e) => { card.teal = e.target.value; commitInspectorChange(); };
+          box.querySelector('#cdAmber').oninput = (e) => { card.amber = e.target.value; commitInspectorChange(); };
+          box.querySelector('#cdBody').oninput = (e) => { card.body = e.target.value; commitInspectorChange(); };
+          return;
+        }
+
+        const rows = page.rows || (page.rows = []);
+        const activeCell = (SELECTED_TARGET?.kind === 'cell' && SELECTED_TARGET.pageIdx === pageIdx) ? SELECTED_TARGET : null;
+        let singleCellHtml = '';
+        if (activeCell && rows[activeCell.rowIdx]) {
+          const ar = rows[activeCell.rowIdx];
+          const cKey = `col${activeCell.col}`;
+          const cs = ar.cellStyles?.[cKey] || {};
+          const fieldVal = activeCell.col === 0 ? (ar.school || '') : (activeCell.col === 1 ? (ar.score || '') : (activeCell.col === 2 ? (ar.extra || '') : (ar.drop || '')));
+          singleCellHtml = `
+            <div class="insp-section" style="border-color:#2563EB;">
+              <div class="insp-section-title">
+                <span>单格独立覆盖（第 ${activeCell.rowIdx + 1} 行 · 列 ${activeCell.col + 1}）</span>
+                <button type="button" class="mini-btn" id="btnClearCellStyle">清除单格样式</button>
+              </div>
+              <input type="text" id="scText" value="${escAttr(fieldVal)}" placeholder="本单元格文案" />
+              <div class="grid2">
+                <label class="mini">字体<select id="scFont">${buildFontOptionsHtml(cs.fontFamily)}</select></label>
+                <label class="mini">字重<select id="scWeight">
+                  <option value="" ${!cs.fontWeight ? 'selected' : ''}>继承列</option>
+                  <option value="400" ${String(cs.fontWeight) === '400' ? 'selected' : ''}>常规</option>
+                  <option value="600" ${String(cs.fontWeight) === '600' ? 'selected' : ''}>中粗</option>
+                  <option value="700" ${String(cs.fontWeight) === '700' ? 'selected' : ''}>加粗</option>
+                  <option value="900" ${String(cs.fontWeight) === '900' ? 'selected' : ''}>特粗</option>
+                </select></label>
+              </div>
+              <label class="mini">对齐方式${buildAlignHtml(cs.align, 'id="scAlign"')}</label>
+              <div class="insp-slider-row"><span>单格字号</span><input type="range" id="scSize" min="12" max="44" step="1" value="${cs.fontSize || 24}" /><span>${cs.fontSize ? `${cs.fontSize}px` : '继承'}</span></div>
+              <div class="insp-slider-row"><span>单格行高</span><input type="range" id="scLH" min="1.0" max="2.0" step="0.05" value="${cs.lineHeight || 1.18}" /><span>${cs.lineHeight || '继承'}</span></div>
+              <div class="row" style="flex-wrap:wrap;gap:10px;">
+                <label class="insp-color-row">文字色 <input type="color" id="scColor" value="${cs.color || '#0F2544'}" /></label>
+                <label class="insp-color-row">底色 <input type="color" id="scBg" value="${cs.bgColor || '#FEF08A'}" /></label>
+                <button type="button" class="mini-btn" id="scClearBg">清底色</button>
+              </div>
+            </div>
+          `;
+        }
+
+        const listHtml = rows.map((r, ri) => `
+          <div class="row-editor-item ${activeCell?.rowIdx === ri ? 'active' : ''}" data-ri="${ri}">
+            <div class="row-editor-grid">
+              <input type="text" data-f="num" value="${escAttr(r.num ?? String(ri + 1).padStart(2, '0'))}" title="序号" />
+              <input type="text" data-f="school" value="${escAttr(r.school || '')}" placeholder="院校/名称" />
+              <input type="text" data-f="major" value="${escAttr(r.major || '')}" placeholder="副文本/专业" />
+            </div>
+            <div class="row-editor-grid2">
+              <input type="text" data-f="score" value="${escAttr(r.score || '')}" placeholder="${escAttr(page.columns?.[1] || '列2')}" />
+              <input type="text" data-f="extra" value="${escAttr(r.extra || '')}" placeholder="${escAttr(page.columns?.[2] || '列3')}" />
+              <input type="text" data-f="drop" value="${escAttr(r.drop || '')}" placeholder="${escAttr(page.columns?.[3] || '列4')}" />
+              <div class="row" style="gap:3px;">
+                <button type="button" class="mini-btn btn-pick-cell" data-ri="${ri}" title="精修该行列2样式">🎨</button>
+                <button type="button" class="mini-btn btn-del-row" data-ri="${ri}" title="删除本行">✕</button>
+              </div>
+            </div>
+          </div>
+        `).join('');
+
+        box.innerHTML = `
+          ${singleCellHtml}
+          <div class="insp-section">
+            <div class="insp-section-title">
+              <span>本页数据行（${rows.length} / ${page.slots || (is916 ? 16 : 12)} 槽位）</span>
+              <button type="button" class="mini-btn primary" id="btnAddRow">+ 新增一行</button>
+            </div>
+            <div class="row-editor-list">${listHtml}</div>
+          </div>
+        `;
+
+        if (activeCell && rows[activeCell.rowIdx]) {
+          const ar = rows[activeCell.rowIdx];
+          const cKey = `col${activeCell.col}`;
+          const ensureCs = () => { if (!ar.cellStyles) ar.cellStyles = {}; if (!ar.cellStyles[cKey]) ar.cellStyles[cKey] = {}; return ar.cellStyles[cKey]; };
+          box.querySelector('#scText').oninput = (e) => {
+            if (activeCell.col === 0) ar.school = e.target.value;
+            else if (activeCell.col === 1) ar.score = e.target.value;
+            else if (activeCell.col === 2) ar.extra = e.target.value;
+            else ar.drop = e.target.value;
+            commitInspectorChange();
+            const rowItem = box.querySelector(`.row-editor-item[data-ri="${activeCell.rowIdx}"]`);
+            if (rowItem) {
+              const fMap = ['school', 'score', 'extra', 'drop'];
+              const inp = rowItem.querySelector(`input[data-f="${fMap[activeCell.col]}"]`);
+              if (inp) inp.value = e.target.value;
+            }
+          };
+          box.querySelector('#scFont').onchange = (e) => { if (e.target.value) ensureCs().fontFamily = e.target.value; else if (ar.cellStyles?.[cKey]) delete ar.cellStyles[cKey].fontFamily; commitInspectorChange(); };
+          box.querySelector('#scWeight').onchange = (e) => { if (e.target.value) ensureCs().fontWeight = Number(e.target.value); else if (ar.cellStyles?.[cKey]) delete ar.cellStyles[cKey].fontWeight; commitInspectorChange(); };
+          box.querySelectorAll('#scAlign .align-btn').forEach(b => b.onclick = () => { ensureCs().align = b.dataset.align; commitInspectorChange(true); });
+          box.querySelector('#scSize').oninput = (e) => { ensureCs().fontSize = Number(e.target.value); e.target.nextElementSibling.textContent = `${e.target.value}px`; commitInspectorChange(); };
+          box.querySelector('#scLH').oninput = (e) => { ensureCs().lineHeight = Number(e.target.value); e.target.nextElementSibling.textContent = e.target.value; commitInspectorChange(); };
+          box.querySelector('#scColor').oninput = (e) => { ensureCs().color = e.target.value; commitInspectorChange(); };
+          box.querySelector('#scBg').oninput = (e) => { ensureCs().bgColor = e.target.value; commitInspectorChange(); };
+          box.querySelector('#scClearBg').onclick = () => { if (ar.cellStyles?.[cKey]) delete ar.cellStyles[cKey].bgColor; commitInspectorChange(); };
+          box.querySelector('#btnClearCellStyle').onclick = () => { if (ar.cellStyles) delete ar.cellStyles[cKey]; commitInspectorChange(true); };
+        }
+
+        box.querySelectorAll('.row-editor-item').forEach(item => {
+          const ri = Number(item.dataset.ri);
+          item.querySelectorAll('input[data-f]').forEach(inp => {
+            inp.oninput = () => {
+              rows[ri][inp.dataset.f] = inp.value;
+              commitInspectorChange();
+            };
+          });
+        });
+        box.querySelectorAll('.btn-pick-cell').forEach(b => {
+          b.onclick = () => {
+            SELECTED_TARGET = { kind: 'cell', pageIdx, rowIdx: Number(b.dataset.ri), col: 1 };
+            frame.contentWindow?.postMessage({ type: 'highlightTarget', target: SELECTED_TARGET }, '*');
+            renderInspector();
+          };
+        });
+        box.querySelectorAll('.btn-del-row').forEach(b => {
+          b.onclick = () => {
+            const ri = Number(b.dataset.ri);
+            rows.splice(ri, 1);
+            rows.forEach((rr, idx) => { rr.order = idx; });
+            if (SELECTED_TARGET?.kind === 'cell' && SELECTED_TARGET.rowIdx === ri) SELECTED_TARGET = null;
+            commitInspectorChange(true);
+          };
+        });
+        box.querySelector('#btnAddRow').onclick = () => {
+          const newIdx = rows.length;
+          rows.push({ num: String(newIdx + 1).padStart(2, '0'), school: '新院校', major: '新方向', score: '600', extra: '-', drop: '', order: newIdx });
+          if (newIdx + 1 > (page.slots || (is916 ? 16 : 12))) page.slots = newIdx + 1;
+          commitInspectorChange(true);
+        };
+        return;
+      }
+
+      if (INSP_TAB === 'header') {
+        const meta = CURRENT.meta || (CURRENT.meta = {});
+        if (!meta.headerStyles) meta.headerStyles = {};
+        const keyMap = [
+          { key: 'eyebrow', label: '眉题胶囊' },
+          { key: 'title', label: '主标题' },
+          { key: 'subtitle', label: '副标题' },
+          { key: 'formula', label: '公式条' },
+          { key: 'footer', label: '底部口径' },
+        ];
+        const k = INSP_HEADER_KEY;
+        const st = meta.headerStyles[k] || {};
+        const textVal = k === 'eyebrow' ? (page?.eyebrow || '') : (meta[k] || '');
+
+        box.innerHTML = `
+          <div class="col-pills" style="grid-template-columns:repeat(5,1fr);">
+            ${keyMap.map(it => `<button type="button" class="col-pill ${it.key === k ? 'active' : ''}" data-hk="${it.key}">${it.label}</button>`).join('')}
+          </div>
+          <div class="insp-section">
+            <div class="insp-section-title">
+              <span>编辑：${keyMap.find(x => x.key === k)?.label || k}</span>
+              <button type="button" class="mini-btn" id="hdrClearStyle">恢复默认</button>
+            </div>
+            <label class="mini">文案内容
+              ${k === 'footer' ? `<textarea id="hdrText" style="height:54px;">${escAttr(textVal)}</textarea>` : `<input type="text" id="hdrText" value="${escAttr(textVal)}" />`}
+            </label>
+            ${k === 'title' && meta.headerStyle === 'ranking' ? `<label class="mini">主标题高亮尾词（如 降分榜）<input type="text" id="hdrTitleAccent" value="${escAttr(meta.titleAccent || '')}" /></label>` : ''}
+            <div class="grid2">
+              <label class="mini">字体<select id="hdrFont">${buildFontOptionsHtml(st.fontFamily)}</select></label>
+              <label class="mini">对齐方式${buildAlignHtml(st.align, 'id="hdrAlign"')}</label>
+            </div>
+            <div class="insp-slider-row"><span>字号大小</span><input type="range" id="hdrSize" min="12" max="96" step="1" value="${st.fontSize || (k === 'title' ? 56 : 20)}" /><span>${st.fontSize ? `${st.fontSize}px` : '默认'}</span></div>
+            <div class="insp-slider-row"><span>文本行高</span><input type="range" id="hdrLH" min="1.0" max="2.2" step="0.05" value="${st.lineHeight || 1.2}" /><span>${st.lineHeight || '默认'}</span></div>
+            <div class="row" style="flex-wrap:wrap;gap:10px;">
+              <label class="insp-color-row">文字色 <input type="color" id="hdrColor" value="${st.color || '#0F2544'}" /></label>
+              ${k === 'title' && meta.headerStyle === 'ranking' ? `<label class="insp-color-row">高亮词色 <input type="color" id="hdrAccentColor" value="${st.accentColor || '#EF4444'}" /></label>` : ''}
+              ${(k === 'eyebrow' || k === 'formula') ? `<label class="insp-color-row">底色 <input type="color" id="hdrBg" value="${st.bgColor || '#0B63F6'}" /></label>` : ''}
+            </div>
+          </div>
+        `;
+
+        box.querySelectorAll('[data-hk]').forEach(b => b.onclick = () => {
+          INSP_HEADER_KEY = b.dataset.hk;
+          SELECTED_TARGET = { kind: 'header', key: INSP_HEADER_KEY };
+          frame.contentWindow?.postMessage({ type: 'highlightTarget', target: SELECTED_TARGET }, '*');
+          renderInspector();
+        });
+        box.querySelector('#hdrText').oninput = (e) => {
+          if (k === 'eyebrow' && page) page.eyebrow = e.target.value;
+          else meta[k] = e.target.value;
+          commitInspectorChange();
+        };
+        const taEl = box.querySelector('#hdrTitleAccent');
+        if (taEl) taEl.oninput = (e) => { meta.titleAccent = e.target.value; commitInspectorChange(); };
+        const ensureH = () => { if (!meta.headerStyles[k]) meta.headerStyles[k] = {}; return meta.headerStyles[k]; };
+        box.querySelector('#hdrFont').onchange = (e) => { if (e.target.value) ensureH().fontFamily = e.target.value; else delete ensureH().fontFamily; commitInspectorChange(); };
+        box.querySelectorAll('#hdrAlign .align-btn').forEach(b => b.onclick = () => { ensureH().align = b.dataset.align; commitInspectorChange(true); });
+        box.querySelector('#hdrSize').oninput = (e) => { ensureH().fontSize = Number(e.target.value); e.target.nextElementSibling.textContent = `${e.target.value}px`; commitInspectorChange(); };
+        box.querySelector('#hdrLH').oninput = (e) => { ensureH().lineHeight = Number(e.target.value); e.target.nextElementSibling.textContent = e.target.value; commitInspectorChange(); };
+        box.querySelector('#hdrColor').oninput = (e) => { ensureH().color = e.target.value; commitInspectorChange(); };
+        const acEl = box.querySelector('#hdrAccentColor');
+        if (acEl) acEl.oninput = (e) => { ensureH().accentColor = e.target.value; commitInspectorChange(); };
+        const bgEl = box.querySelector('#hdrBg');
+        if (bgEl) bgEl.oninput = (e) => { ensureH().bgColor = e.target.value; commitInspectorChange(); };
+        box.querySelector('#hdrClearStyle').onclick = () => { delete meta.headerStyles[k]; commitInspectorChange(true); };
+      }
     }
 
     function updateJumpButtons() {
@@ -506,6 +1202,7 @@
           document.getElementById('timeText').textContent = `${CUR_T.toFixed(1)}s / ${tot.toFixed(1)}s`;
           frame.contentWindow?.postMessage({ type: 'seek', time: CUR_T }, '*');
           updateJumpButtons();
+          renderInspector();
         });
         bar.appendChild(b);
       });
@@ -607,6 +1304,7 @@
 
       document.getElementById('jsonEditor').value = JSON.stringify(CURRENT, null, 2);
       updateJumpButtons();
+      renderInspector();
     }
 
     function updateAgentBadge(cfg) {
@@ -971,7 +1669,61 @@
       PLAYING = !PLAYING;
       e.target.textContent = PLAYING ? '暂停' : '播放';
       LAST_TS = 0;
-      if (PLAYING) requestAnimationFrame(tick);
+      if (PLAYING) {
+        SELECTED_TARGET = null;
+        updateSelStatusText();
+        frame.contentWindow?.postMessage({ type: 'clearHighlight' }, '*');
+        requestAnimationFrame(tick);
+      }
+    });
+
+    // 精修面板标签切换、清空选中、恢复本页默认
+    document.querySelectorAll('.insp-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        INSP_TAB = btn.dataset.tab;
+        renderInspector();
+      });
+    });
+    document.getElementById('btnClearSel').addEventListener('click', () => {
+      SELECTED_TARGET = null;
+      frame.contentWindow?.postMessage({ type: 'clearHighlight' }, '*');
+      renderInspector();
+    });
+    document.getElementById('btnResetPageStyle').addEventListener('click', () => {
+      if (!CURRENT) return;
+      const { page } = getActivePageInfo();
+      if (page?.layout === 'ranking-table') {
+        delete page.tableStyle;
+        (page.rows || []).forEach(r => { delete r.cellStyles; });
+      } else {
+        delete CURRENT.meta.cardStyle;
+      }
+      commitInspectorChange(true);
+      showToast('已恢复本页默认样式');
+    });
+
+    // 监听预览画布点击元素回传
+    window.addEventListener('message', (ev) => {
+      const msg = ev.data;
+      if (!msg || msg.type !== 'selectElement') return;
+      SELECTED_TARGET = msg.target || null;
+      if (SELECTED_TARGET) {
+        if (SELECTED_TARGET.kind === 'th') {
+          INSP_TAB = 'cols';
+          INSP_COL = Number(SELECTED_TARGET.col) || 0;
+        } else if (SELECTED_TARGET.kind === 'cell') {
+          INSP_TAB = 'rows';
+        } else if (SELECTED_TARGET.kind === 'card') {
+          INSP_TAB = 'rows';
+        } else if (SELECTED_TARGET.kind === 'header') {
+          INSP_TAB = 'header';
+          INSP_HEADER_KEY = SELECTED_TARGET.key || 'title';
+        }
+        renderInspector();
+        document.getElementById('inspectorPanel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } else {
+        updateSelStatusText();
+      }
     });
 
     init();
