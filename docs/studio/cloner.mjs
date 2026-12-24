@@ -198,6 +198,16 @@ function buildThemeOverrides(bgTop, bgMid, bgBot, primary, accent) {
     };
   }
 
+  // 安全网：浅底模式下主色/强调色亮度过高时自动加深，确保白字胶囊与彩色正文高对比度
+  const pRgb = hexToRgb(primary);
+  if (luminance(pRgb.r, pRgb.g, pRgb.b) > 165) {
+    primary = mixHex(primary, '#0F172A', 0.48);
+  }
+  const aRgb = hexToRgb(accent);
+  if (luminance(aRgb.r, aRgb.g, aRgb.b) > 175) {
+    accent = mixHex(accent, '#0F172A', 0.35);
+  }
+
   return {
     bgTop,
     bgMid,
@@ -353,12 +363,12 @@ export async function analyzeFramesLocally(frames, options = {}) {
     for (let i = 0; i < data.length; i += 16) {
       const r = data[i], g = data[i + 1], b = data[i + 2];
       const lum = luminance(r, g, b);
-      if (lum > 244 || lum < 20) continue; // 过滤极白与极黑
+      if (lum > 215 || lum < 22) continue; // 过滤白底/极浅背景与极黑
       const hsl = rgbToHsl(r, g, b);
-      if (hsl.s < 0.18) continue; // 过滤纯灰
+      if (hsl.s < 0.22 || hsl.l > 0.78 || hsl.l < 0.14) continue; // 过滤低饱和灰与高明度浅底
       const key = `${Math.round(hsl.h / 20) * 20}_${Math.round(hsl.s * 4)}_${Math.round(hsl.l * 4)}`;
-      const prev = buckets.get(key) || { r: 0, g: 0, b: 0, count: 0, satSum: 0, hSum: 0 };
-      prev.r += r; prev.g += g; prev.b += b; prev.count++; prev.satSum += hsl.s; prev.hSum += hsl.h;
+      const prev = buckets.get(key) || { r: 0, g: 0, b: 0, count: 0, satSum: 0, hSum: 0, lSum: 0 };
+      prev.r += r; prev.g += g; prev.b += b; prev.count++; prev.satSum += hsl.s; prev.hSum += hsl.h; prev.lSum += hsl.l;
       buckets.set(key, prev);
     }
   }
@@ -375,13 +385,18 @@ export async function analyzeFramesLocally(frames, options = {}) {
   const bgBot = avgHexList(bgBots, '#DCE9F9');
 
   const sortedClusters = [...buckets.values()]
-    .map(c => ({
-      hex: rgbToHex(c.r / c.count, c.g / c.count, c.b / c.count),
-      count: c.count,
-      sat: c.satSum / c.count,
-      hue: c.hSum / c.count,
-      score: c.count * (0.6 + (c.satSum / c.count)),
-    }))
+    .map(c => {
+      const avgSat = c.satSum / c.count;
+      const avgL = c.lSum / c.count;
+      const midToneBonus = 1 - Math.abs(avgL - 0.45) * 0.9; // 偏向可读性最佳的中明度主色
+      return {
+        hex: rgbToHex(c.r / c.count, c.g / c.count, c.b / c.count),
+        count: c.count,
+        sat: avgSat,
+        hue: c.hSum / c.count,
+        score: c.count * (0.4 + avgSat * 1.4) * Math.max(0.3, midToneBonus),
+      };
+    })
     .sort((a, b) => b.score - a.score);
 
   const primaryCluster = sortedClusters[0];
