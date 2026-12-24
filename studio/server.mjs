@@ -13,7 +13,9 @@ const DEFAULT_OUTPUT_DIR = process.env.QUICK_CARDS_OUT
   || (process.platform === 'win32' && fs.existsSync('E:\\AI 生成')
     ? 'E:\\AI 生成\\quick-cards-output'
     : path.join(__dirname, 'output'));
+const HOST = process.env.HOST || '0.0.0.0';
 const PORT = Number(process.env.PORT || 4173);
+const ACCESS_KEY = String(process.env.ACCESS_KEY || '').trim();
 
 function findFont() {
   const candidates = [
@@ -90,8 +92,8 @@ function corsHeaders(extra = {}) {
   };
 }
 
-function sendJson(res, status, obj) {
-  res.writeHead(status, corsHeaders({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }));
+function sendJson(res, status, obj, extraHeaders = {}) {
+  res.writeHead(status, corsHeaders({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extraHeaders }));
   res.end(JSON.stringify(obj));
 }
 
@@ -107,6 +109,146 @@ function readBody(req) {
   });
 }
 
+function parseCookies(cookieHeader = '') {
+  const out = {};
+  String(cookieHeader || '').split(';').forEach(part => {
+    const idx = part.indexOf('=');
+    if (idx > 0) {
+      const k = part.slice(0, idx).trim();
+      const v = part.slice(idx + 1).trim();
+      try { out[k] = decodeURIComponent(v); } catch { out[k] = v; }
+    }
+  });
+  return out;
+}
+
+function isLocalDirectRequest(req) {
+  // 经过 Cloudflare Tunnel / 反向代理的一律视为远程访问
+  if (req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'] || req.headers['cf-ray']) {
+    return false;
+  }
+  const addr = String(req.socket?.remoteAddress || '');
+  return addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1';
+}
+
+function isRemoteAuthorized(req) {
+  if (!ACCESS_KEY) return true;
+  if (isLocalDirectRequest(req)) return true;
+  const auth = String(req.headers.authorization || '');
+  if (auth === `Bearer ${ACCESS_KEY}`) return true;
+  const cookies = parseCookies(req.headers.cookie);
+  if (cookies.qcs_auth === ACCESS_KEY) return true;
+  return false;
+}
+
+function getBaseUrl(req) {
+  if (!req) return `http://127.0.0.1:${PORT}`;
+  const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || `127.0.0.1:${PORT}`).split(',')[0].trim();
+  return `${proto}://${host}`;
+}
+
+function renderLoginHtml() {
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quick Cards Studio · 远程访问验证</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #132A2E 0%, #0D1117 60%);
+      color: #E6EDF3;
+      font-family: "Microsoft YaHei", system-ui, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .box {
+      width: 100%;
+      max-width: 390px;
+      background: #161B22;
+      border: 1px solid #2A3441;
+      border-radius: 16px;
+      padding: 28px 24px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .badge {
+      display: inline-flex;
+      align-self: flex-start;
+      background: #0F2E2B;
+      color: #7CF0E4;
+      border: 1px solid #1F7A70;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    h1 { font-size: 20px; font-weight: 800; }
+    p { font-size: 13px; color: #8B949E; line-height: 1.5; }
+    input {
+      width: 100%;
+      background: #0D1117;
+      border: 1px solid #30363D;
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: #FFF;
+      font-size: 15px;
+      outline: none;
+    }
+    input:focus { border-color: #26C6BA; }
+    button {
+      width: 100%;
+      background: #0D8A82;
+      border: none;
+      border-radius: 10px;
+      padding: 12px;
+      color: #FFF;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    button:hover { background: #12A096; }
+    .err { color: #F87171; font-size: 13px; min-height: 18px; }
+  </style>
+</head>
+<body>
+  <form class="box" id="form">
+    <span class="badge">Quick Cards Studio V2.0</span>
+    <h1>请输入远程访问口令</h1>
+    <p>为防止陌生人占用本机算力渲染视频，远程访问需要输入口令解锁（本机 127.0.0.1 访问免密）。</p>
+    <input type="password" id="pwd" placeholder="输入访问口令" autofocus required />
+    <div class="err" id="err"></div>
+    <button type="submit">验证并进入工作台</button>
+  </form>
+  <script>
+    document.getElementById('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = document.getElementById('err');
+      err.textContent = '';
+      const key = document.getElementById('pwd').value.trim();
+      const r = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key }),
+      });
+      if (r.ok) {
+        location.reload();
+      } else {
+        err.textContent = '口令不正确，请重试。';
+      }
+    });
+  </script>
+</body>
+</html>`;
+}
+
 function readThemes() {
   return JSON.parse(fs.readFileSync(path.join(__dirname, 'themes.json'), 'utf8'));
 }
@@ -115,15 +257,17 @@ function calcTotalDuration(proj) {
   return Number(((proj?.pages || []).reduce((a, p) => a + (Number(p.duration) || 3), 0)).toFixed(1));
 }
 
-function buildPublicState() {
+function buildPublicState(req) {
   const themes = readThemes();
+  const base = getBaseUrl(req);
   return {
     stateVersion,
-    studioUrl: `http://127.0.0.1:${PORT}`,
-    mcpEndpoint: `http://127.0.0.1:${PORT}/mcp`,
-    restEndpoint: `http://127.0.0.1:${PORT}/api/agent/execute`,
+    studioUrl: base,
+    mcpEndpoint: `${base}/mcp`,
+    restEndpoint: `${base}/api/agent/execute`,
     stdioCommand: `node "${path.join(__dirname, 'mcp.mjs')}"`,
     outputDir: DEFAULT_OUTPUT_DIR,
+    remoteProtected: Boolean(ACCESS_KEY),
     agentConfig: {
       mode: agentConfig.mode,
       paused: agentConfig.paused,
@@ -137,8 +281,8 @@ function buildPublicState() {
   };
 }
 
-function buildTakeoverPrompt() {
-  const base = `http://127.0.0.1:${PORT}`;
+function buildTakeoverPrompt(req) {
+  const base = getBaseUrl(req);
   const hasScript = Boolean(draft.script && draft.script.trim());
   const summaryLines = [
     `请接管本地「Quick Cards Studio 极速数据卡片工作台」完成本期视频策划、排版与渲染。`,
@@ -149,6 +293,7 @@ function buildTakeoverPrompt() {
     `- REST 接管接口：GET ${base}/api/agent/state | POST ${base}/api/agent/execute`,
     `- Stdio MCP 入口：node "${path.join(__dirname, 'mcp.mjs')}"`,
     `- 默认成片目录：${DEFAULT_OUTPUT_DIR}`,
+    ACCESS_KEY ? `- 远程鉴权提示：经由公网链接调用时请在 Header 附带 Authorization: Bearer <远程访问口令>` : ``,
     ``,
     `【当前草稿参数】`,
     `- 标题：${draft.title || '（请根据文案自由拟定高点击标题，≤16字）'}`,
@@ -164,7 +309,7 @@ function buildTakeoverPrompt() {
     `3. 调用 cards_apply_project 将项目写回工作台（网页端会立刻无刷新热更新画布）；`,
     `4. 调用 cards_export_preview 导出每页预览 PNG 并逐张检查 0 重叠/0 截断/0 孤字；`,
     `5. 核验无误后调用 cards_render_mp4（wait: true）输出高清 MP4 至 ${DEFAULT_OUTPUT_DIR}。`,
-  ];
+  ].filter((line, idx, arr) => !(line === '' && arr[idx - 1] === ''));
   return summaryLines.join('\n');
 }
 
@@ -304,18 +449,19 @@ function startRenderJob(projectData, { previewOnly = false, outDir = null, outpu
 }
 
 function checkAgentAuth(req) {
+  if (!isRemoteAuthorized(req)) return false;
   if (!agentConfig.token) return true;
   return String(req.headers.authorization || '') === `Bearer ${agentConfig.token}`;
 }
 
-async function executeAgentTool(toolName, args = {}) {
+async function executeAgentTool(toolName, args = {}, req = null) {
   if (agentConfig.paused && toolName !== 'cards_get_state') {
     throw new Error('工作台已暂停外部桌面端接管，请在右上角「桌面端接管」中恢复');
   }
 
   switch (toolName) {
     case 'cards_get_state':
-      return buildPublicState();
+      return buildPublicState(req);
 
     case 'cards_set_draft': {
       draft = {
@@ -443,11 +589,11 @@ async function executeAgentTool(toolName, args = {}) {
   }
 }
 
-function buildOpenApiSpec() {
+function buildOpenApiSpec(req) {
   return {
     openapi: '3.0.3',
     info: { title: 'Quick Cards Studio 桌面端 AI 接管接口', version: '2.0.0' },
-    servers: [{ url: `http://127.0.0.1:${PORT}` }],
+    servers: [{ url: getBaseUrl(req) }],
     paths: {
       '/api/agent/state': { get: { summary: '读取工作台实时状态与草稿' } },
       '/api/agent/tools': { get: { summary: '列出全部 8 项接管工具与 Schema' } },
@@ -466,8 +612,40 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    const urlObj = new URL(req.url || '/', `http://127.0.0.1:${PORT}`);
+    const urlObj = new URL(req.url || '/', getBaseUrl(req));
     const p = urlObj.pathname;
+
+    // 远程口令登录接口（开放访问）
+    if (p === '/api/auth/status' && req.method === 'GET') {
+      return sendJson(res, 200, {
+        remoteProtected: Boolean(ACCESS_KEY),
+        isLocal: isLocalDirectRequest(req),
+        authorized: isRemoteAuthorized(req),
+      });
+    }
+
+    if (p === '/api/auth/login' && req.method === 'POST') {
+      const body = JSON.parse(await readBody(req));
+      if (!ACCESS_KEY || String(body.key || '').trim() === ACCESS_KEY) {
+        return sendJson(res, 200, { ok: true }, {
+          'Set-Cookie': `qcs_auth=${encodeURIComponent(ACCESS_KEY)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800`,
+        });
+      }
+      return sendJson(res, 401, { ok: false, error: '口令不正确' });
+    }
+
+    // 远程访问鉴权门禁（本机 127.0.0.1 永远免密）
+    if (!isRemoteAuthorized(req)) {
+      if (p === '/' || p === '/studio.html') {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(renderLoginHtml());
+        return;
+      }
+      if (p === '/mcp') {
+        return sendJson(res, 401, { jsonrpc: '2.0', id: null, error: { code: -32001, message: 'Unauthorized: 需要远程访问口令' } });
+      }
+      return sendJson(res, 401, { error: 'Unauthorized: 需要远程访问口令（Bearer 或登录 Cookie）' });
+    }
 
     if (p === '/fonts/NotoSansSC-VF.ttf') {
       if (!FONT_PATH || !fs.existsSync(FONT_PATH)) {
@@ -566,7 +744,7 @@ const server = http.createServer(async (req, res) => {
 
     if (p === '/api/agent/state' && req.method === 'GET') {
       if (!checkAgentAuth(req)) return sendJson(res, 401, { error: 'Unauthorized: Bearer Token 无效' });
-      return sendJson(res, 200, buildPublicState());
+      return sendJson(res, 200, buildPublicState(req));
     }
 
     if (p === '/api/agent/config' && req.method === 'POST') {
@@ -579,13 +757,13 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p === '/api/agent/tools' && req.method === 'GET') return sendJson(res, 200, { tools: AGENT_TOOLS });
-    if (p === '/api/agent/openapi.json' && req.method === 'GET') return sendJson(res, 200, buildOpenApiSpec());
-    if (p === '/api/agent/takeover-prompt' && req.method === 'GET') return sendJson(res, 200, { prompt: buildTakeoverPrompt() });
+    if (p === '/api/agent/openapi.json' && req.method === 'GET') return sendJson(res, 200, buildOpenApiSpec(req));
+    if (p === '/api/agent/takeover-prompt' && req.method === 'GET') return sendJson(res, 200, { prompt: buildTakeoverPrompt(req) });
 
     if (p === '/api/agent/execute' && req.method === 'POST') {
       if (!checkAgentAuth(req)) return sendJson(res, 401, { error: 'Unauthorized: Bearer Token 无效' });
       const body = JSON.parse(await readBody(req));
-      const out = await executeAgentTool(body.tool, body.args || {});
+      const out = await executeAgentTool(body.tool, body.args || {}, req);
       return sendJson(res, 200, { ok: true, tool: body.tool, result: out });
     }
 
@@ -613,7 +791,7 @@ const server = http.createServer(async (req, res) => {
       }
       if (rpc.method === 'tools/call') {
         try {
-          const out = await executeAgentTool(rpc.params?.name, rpc.params?.arguments || {});
+          const out = await executeAgentTool(rpc.params?.name, rpc.params?.arguments || {}, req);
           return sendJson(res, 200, { jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: JSON.stringify(out, null, 2) }], isError: false } });
         } catch (err) {
           return sendJson(res, 200, { jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: `错误: ${err.message}` }], isError: true } });
@@ -636,8 +814,9 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`Quick Cards Studio V2.0 工作台已启动: http://127.0.0.1:${PORT}`);
+server.listen(PORT, HOST, () => {
+  console.log(`Quick Cards Studio V2.0 工作台已启动: http://127.0.0.1:${PORT} (监听 ${HOST}:${PORT})`);
+  console.log(`远程口令保护: ${ACCESS_KEY ? '已开启（本机免密，远程/局域网需口令）' : '未开启'}`);
   console.log(`桌面端接管 HTTP MCP: http://127.0.0.1:${PORT}/mcp`);
   console.log(`默认 MP4 输出目录: ${DEFAULT_OUTPUT_DIR} | 字体: ${FONT_PATH || '系统默认'}`);
 });

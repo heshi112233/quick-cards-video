@@ -6,6 +6,12 @@ studio/output/
 *.log
 *.tmp
 
+# 内置便携运行环境与大体积二进制（避免超过 GitHub 100MB 单文件限制）
+runtime/
+*.exe
+*.zip
+*.7z
+
 # 依赖与系统文件
 node_modules/
 .env

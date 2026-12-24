@@ -8,65 +8,45 @@
 - **随文案自动配色**：内置 6 大高颜值主题（薄荷青学术、深海蓝财经烫金、暖杏琥珀干货、朱红报刊热点、冷灰靛蓝科技、鼠尾草极简），支持自定义主色/强调色覆盖。
 - **5 种排版布局**：`grid-2x3`、`grid-2x4`（8 卡紧凑）、`grid-2x2-banner`、`tier3-special`、`tier1-overview`。
 - **桌面端 AI 统一接管**：内置 **HTTP MCP（`POST /mcp`）** + **Stdio MCP（`studio/mcp.mjs`）** + **REST API** + 网页端一键复制接管口令与 1.5s 实时热同步。
+- **一键远程 HTTPS 访问**：内置 Cloudflare Tunnel 启动器与远程口令锁（本机免密，手机/外地电脑凭口令访问）。
 
 ---
 
-## 🛠 运行环境（零 `npm install`）
-新电脑只需预先安装以下基础工具：
-1. **Node.js v22+**（使用原生 `WebSocket` 与 `fetch`）
-2. **FFmpeg**（已加入系统 `PATH`）
-3. **Google Chrome 或 Microsoft Edge**（脚本自动跨平台探测）
+## 💡 为什么不把 Node.js / FFmpeg 直接塞进 Git？
+GitHub 强制规定**单个文件不能超过 100 MB**（`ffmpeg.exe` 约 220 MB），因此仓库采用更可靠的**双轨方案**：
+1. **Git 轻量源码 + 一键便携安装器**：新电脑克隆后直接双击 **`一键准备环境并启动.bat`**，自动检测并仅在缺失时下载便携版 Node.js、FFmpeg 到**当前目录 `runtime/`**（绝不写入 C 盘）。
+2. **本地绿色全内置便携包**：可随时打包为 `quick-cards-video-portable`（直接内置 `node.exe`、`ffmpeg.exe`、`cloudflared.exe`，复用系统自带 Edge），拷贝到任意 Windows 电脑双击 **`启动工作台.bat`** 零安装即跑。
 
 ---
 
-## 🚀 新电脑独立运行（3 步开箱即用）
+## 🚀 新电脑独立运行
 
-### 方式 A：直接克隆到 Antigravity 全局技能目录（推荐）
-**Windows PowerShell：**
+### 方式 A：克隆到 Antigravity 全局技能目录（推荐）
 ```powershell
 git clone https://github.com/heshi112233/quick-cards-video.git "$env:USERPROFILE\.gemini\config\skills\quick-cards-video"
 ```
-**macOS / Linux：**
+macOS / Linux：
 ```bash
 git clone https://github.com/heshi112233/quick-cards-video.git "$HOME/.gemini/config/skills/quick-cards-video"
 ```
 
-### 方式 B：克隆到任意目录后运行安装脚本
-```powershell
-git clone https://github.com/heshi112233/quick-cards-video.git
-cd quick-cards-video
-.\install.ps1   # macOS/Linux 执行: bash install.sh
-```
+### 方式 B：Windows 一键自动补齐便携环境并启动
+直接双击 **`一键准备环境并启动.bat`**（自动把缺失的 Node.js / FFmpeg 便携版下载到当前文件夹的 `runtime\`，不占 C 盘）。
 
-### 启动可视化工作台
-- **Windows**：直接双击 **`启动工作台.bat`**，会自动拉起服务并打开 `http://127.0.0.1:4173`。
-- **macOS / Linux**：运行 `node studio/server.mjs`，浏览器访问 `http://127.0.0.1:4173`。
-
-### 可选环境变量
-| 变量名 | 说明 |
-| :--- | :--- |
-| `PORT` | 工作台端口（默认 `4173`） |
-| `QUICK_CARDS_OUT` | 默认 MP4 输出目录（若存在 `E:\AI 生成` 则用之，否则 `studio/output`） |
-| `QUICK_CARDS_FONT` | 自定义中文字体文件路径（默认自动探测系统黑体/思源黑体） |
-| `CHROME_PATH` | 自定义 Chrome/Edge 可执行文件路径 |
+### 开启公网 HTTPS 远程访问（手机 / 外地电脑直接打开）
+双击 **`开启远程访问.bat`**（默认访问口令 `qcs2027`，可在脚本第 3 行自行修改），黑窗中会打印 `https://*.trycloudflare.com` 公网链接：
+- 本机访问 `http://127.0.0.1:4173` **永远免密**；
+- 手机或外地电脑打开公网 HTTPS 链接输入口令即可远程操作并调用本机算力渲染。
 
 ---
 
-## 命令行批量渲染
-```bash
-# 仅快速导出预览图核对排版
-node studio/render.mjs --project studio/presets/zhongwai-16-3x4.json --out ./output --preview-only
-
-# 渲染完整高清 MP4
-node studio/render.mjs --project studio/presets/zhongwai-16-3x4.json --out ./output
-```
-
-## 桌面端 AI 接管端点
-- **HTTP MCP**：`POST http://127.0.0.1:4173/mcp`
-- **Stdio MCP**：`node "<安装路径>/studio/mcp.mjs"`
-- **REST API**：
-  - `GET /api/agent/state`
-  - `GET /api/agent/tools`
-  - `GET /api/agent/openapi.json`
-  - `GET /api/agent/takeover-prompt`
-  - `POST /api/agent/execute`
+## 可选环境变量
+| 变量名 | 说明 |
+| :--- | :--- |
+| `HOST` | 监听地址（默认 `0.0.0.0`） |
+| `PORT` | 工作台端口（默认 `4173`） |
+| `ACCESS_KEY` | 远程访问口令（留空则不设密码） |
+| `QUICK_CARDS_OUT` | 默认 MP4 输出目录 |
+| `QUICK_CARDS_FONT` | 自定义中文字体文件路径 |
+| `CHROME_PATH` | 自定义 Chrome/Edge 可执行文件路径 |
+| `FFMPEG_PATH` | 自定义 FFmpeg 可执行文件路径 |

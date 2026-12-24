@@ -98,6 +98,21 @@ function getMime(filePath) {
   return 'application/octet-stream';
 }
 
+function findFfmpeg() {
+  const candidates = [
+    process.env.FFMPEG_PATH,
+    path.resolve(__dirname, '..', 'runtime', 'ffmpeg', 'ffmpeg.exe'),
+    path.resolve(__dirname, '..', 'runtime', 'ffmpeg', 'bin', 'ffmpeg.exe'),
+    path.resolve(__dirname, '..', 'runtime', 'ffmpeg', 'ffmpeg'),
+    path.resolve(__dirname, '..', 'runtime', 'ffmpeg', 'bin', 'ffmpeg'),
+  ].filter(Boolean);
+  for (const p of candidates) {
+    if (fs.existsSync(p)) return p;
+  }
+  return 'ffmpeg';
+}
+
+const FFMPEG_BIN = findFfmpeg();
 const FONT_PATH = findFont();
 
 function startStaticServer(projectDataStr) {
@@ -229,7 +244,7 @@ async function main() {
 
   try {
     console.log(`项目: ${opts.project} | 画幅: ${aspect} (${width}x${height}) | 时长: ${totalDuration.toFixed(1)}s (${totalFrames} 帧)`);
-    console.log(`浏览器: ${browserPath} | 字体: ${FONT_PATH || '回退系统默认黑体'}`);
+    console.log(`浏览器: ${browserPath} | FFmpeg: ${FFMPEG_BIN} | 字体: ${FONT_PATH || '回退系统默认黑体'}`);
 
     const chromeArgs = [
       '--headless=new',
@@ -323,7 +338,7 @@ async function main() {
     const outMp4 = path.join(outDir, outFile);
     console.log(`开始渲染完整 MP4: ${outMp4}`);
 
-    const ff = spawn('ffmpeg', [
+    const ff = spawn(FFMPEG_BIN, [
       '-y',
       '-f', 'image2pipe',
       '-vcodec', 'png',
