@@ -1186,29 +1186,54 @@ function triggerDownload(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-export async function exportCurrentPagePng(project, themes, timeSec, customName = null) {
-  if (document.fonts?.ready) await document.fonts.ready;
+import { Muxer, ArrayBufferTarget } from './vendor/mp4-muxer.mjs';
+
+const QUALITY_MAP = {
+  '1080p': { scale: 1, label: '1080P', bitrate30: 14_000_000, bitrate60: 22_000_000 },
+  '2k': { scale: 1.5, label: '2K 超清', bitrate30: 24_000_000, bitrate60: 36_000_000 },
+  '4k': { scale: 2, label: '4K 极致', bitrate30: 38_000_000, bitrate60: 55_000_000 },
+};
+
+export function getExportDims(project, opts = {}) {
   const is34 = (project?.meta?.aspect || '3:4') !== '9:16';
+  const baseW = 1080;
+  const baseH = is34 ? 1440 : 1920;
+  const qKey = String(opts.quality || project?.meta?.quality || '2k').toLowerCase();
+  const q = QUALITY_MAP[qKey] || QUALITY_MAP['2k'];
+  const fps = Number(opts.fps || project?.meta?.fps) === 60 ? 60 : 30;
+  const width = Math.round((baseW * q.scale) / 2) * 2;
+  const height = Math.round((baseH * q.scale) / 2) * 2;
+  const bitrate = fps === 60 ? q.bitrate60 : q.bitrate30;
+  return { scale: q.scale, quality: qKey in QUALITY_MAP ? qKey : '2k', qualityLabel: q.label, width, height, fps, bitrate, is34 };
+}
+
+export async function exportCurrentPagePng(project, themes, timeSec, customName = null, opts = {}) {
+  if (document.fonts?.ready) await document.fonts.ready;
+  const dims = getExportDims(project, opts);
   const canvas = document.createElement('canvas');
-  canvas.width = 1080;
-  canvas.height = is34 ? 1440 : 1920;
+  canvas.width = dims.width;
+  canvas.height = dims.height;
   const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.scale(dims.scale, dims.scale);
   drawProjectFrame(ctx, project, themes, timeSec);
   const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
   const safeTitle = String(project?.meta?.title || 'quick-cards').replace(/[\\/:*?"<>|\s]+/g, '_');
-  const filename = customName || `${safeTitle}_${is34 ? '3x4' : '9x16'}.png`;
+  const filename = customName || `${safeTitle}_${dims.is34 ? '3x4' : '9x16'}_${dims.quality}.png`;
   triggerDownload(blob, filename);
   return filename;
 }
 
-export async function exportAllPagesPng(project, themes) {
+export async function exportAllPagesPng(project, themes, opts = {}) {
   const pages = project?.pages || [];
   let cursor = 0;
   const safeTitle = String(project?.meta?.title || 'quick-cards').replace(/[\\/:*?"<>|\s]+/g, '_');
+  const dims = getExportDims(project, opts);
   for (let i = 0; i < pages.length; i++) {
     const d = Number(pages[i].duration) || 3;
     const t = cursor + Math.max(0.6, d - 0.5);
-    await exportCurrentPagePng(project, themes, t, `${safeTitle}_P${String(i + 1).padStart(2, '0')}.png`);
+    await exportCurrentPagePng(project, themes, t, `${safeTitle}_P${String(i + 1).padStart(2, '0')}_${dims.quality}.png`, opts);
     cursor += d;
     await new Promise(r => setTimeout(r, 220));
   }
@@ -1217,9 +1242,11 @@ export async function exportAllPagesPng(project, themes) {
 
 function pickSupportedVideoMime() {
   const candidates = [
-    { mime: 'video/mp4;codecs=avc1.42E01E', ext: 'mp4' },
-    { mime: 'video/mp4', ext: 'mp4' },
+    { mime: 'video/mp4;codecs=avc1.640032', ext: 'mp4' },
+    { mime: 'video/mp4;codecs=avc1.640028', ext: 'mp4' },
     { mime: 'video/webm;codecs=vp9', ext: 'webm' },
+    { mime: 'video/mp4;codecs=avc1.4d4028', ext: 'mp4' },
+    { mime: 'video/mp4', ext: 'mp4' },
     { mime: 'video/webm;codecs=vp8', ext: 'webm' },
     { mime: 'video/webm', ext: 'webm' },
   ];
@@ -1229,23 +1256,139 @@ function pickSupportedVideoMime() {
   return { mime: 'video/webm', ext: 'webm' };
 }
 
-export async function recordProjectVideo(project, themes, onProgress) {
-  if (typeof MediaRecorder === 'undefined') {
-    throw new Error('当前浏览器不支持 MediaRecorder 视频录制，请改用新版 Chrome / Edge 或使用「导出全部页 PNG」');
+async function probeH264WebCodecsConfig(width, height, fps, bitrate) {
+  if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return null;
+  const codecs = [
+    'avc1.640034', 'avc1.640033', 'avc1.640032', 'avc1.64002a',
+    'avc1.4d4034', 'avc1.4d4033', 'avc1.4d4032', 'avc1.4d402a',
+    'avc1.42e032', 'avc1.42e02a',
+  ];
+  const hwModes = ['prefer-hardware', 'no-preference', 'prefer-software'];
+  for (const hw of hwModes) {
+    for (const codec of codecs) {
+      const cfg = {
+        codec,
+        width,
+        height,
+        bitrate,
+        framerate: fps,
+        latencyMode: 'quality',
+        hardwareAcceleration: hw,
+        avc: { format: 'avc' },
+      };
+      try {
+        const support = await VideoEncoder.isConfigSupported(cfg);
+        if (support?.supported) return cfg;
+      } catch {}
+    }
   }
-  if (document.fonts?.ready) await document.fonts.ready;
+  return null;
+}
 
-  const is34 = (project?.meta?.aspect || '3:4') !== '9:16';
-  const totalDuration = (project?.pages || []).reduce((a, p) => a + (Number(p.duration) || 3), 0) || 1;
+async function encodeWithWebCodecs(project, themes, dims, totalDuration, onProgress) {
+  const cfg = await probeH264WebCodecsConfig(dims.width, dims.height, dims.fps, dims.bitrate);
+  if (!cfg) return null;
+
   const canvas = document.createElement('canvas');
-  canvas.width = 1080;
-  canvas.height = is34 ? 1440 : 1920;
+  canvas.width = dims.width;
+  canvas.height = dims.height;
   const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
 
+  const target = new ArrayBufferTarget();
+  const muxer = new Muxer({
+    target,
+    video: {
+      codec: 'avc',
+      width: dims.width,
+      height: dims.height,
+    },
+    fastStart: 'in-memory',
+    firstTimestampBehavior: 'offset',
+  });
+
+  let encodeError = null;
+  const encoder = new VideoEncoder({
+    output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+    error: (err) => { encodeError = err; },
+  });
+  encoder.configure(cfg);
+
+  // 计算每页起始帧，确保翻页首帧强制为关键帧（画质最锐利）
+  const pageStartFrames = new Set([0]);
+  let cursorSec = 0;
+  for (const p of (project?.pages || [])) {
+    cursorSec += Number(p.duration) || 3;
+    pageStartFrames.add(Math.round(cursorSec * dims.fps));
+  }
+
+  const totalFrames = Math.max(1, Math.round(totalDuration * dims.fps));
+  const frameDurUs = Math.round(1_000_000 / dims.fps);
+
+  for (let f = 0; f < totalFrames; f++) {
+    if (encodeError) throw encodeError;
+    const t = f / dims.fps;
+    ctx.setTransform(dims.scale, 0, 0, dims.scale, 0, 0);
+    drawProjectFrame(ctx, project, themes, t);
+
+    const frame = new VideoFrame(canvas, {
+      timestamp: Math.round((f * 1_000_000) / dims.fps),
+      duration: frameDurUs,
+    });
+    const isKey = (f % dims.fps === 0) || pageStartFrames.has(f);
+    encoder.encode(frame, { keyFrame: isKey });
+    frame.close();
+
+    // 背压控制：防止队列堆积占用过多显存
+    if (encoder.encodeQueueSize > 8) {
+      await new Promise(r => setTimeout(r, 12));
+    } else if (f % 3 === 0) {
+      await new Promise(r => setTimeout(r, 0));
+    }
+    if (onProgress && (f % 2 === 0 || f === totalFrames - 1)) {
+      onProgress(Math.min(99, Math.round(((f + 1) / totalFrames) * 100)), t, totalDuration, `WebCodecs 逐帧超清 (${dims.width}×${dims.height} · ${dims.fps}fps)`);
+    }
+  }
+
+  await encoder.flush();
+  encoder.close();
+  if (encodeError) throw encodeError;
+  muxer.finalize();
+
+  const blob = new Blob([target.buffer], { type: 'video/mp4' });
+  const safeTitle = String(project?.meta?.title || 'quick-cards').replace(/[\\/:*?"<>|\s]+/g, '_');
+  const filename = `${safeTitle}_${dims.is34 ? '3x4' : '9x16'}_${dims.quality}_${dims.fps}fps_${Math.round(totalDuration)}s.mp4`;
+  triggerDownload(blob, filename);
+  if (onProgress) onProgress(100, totalDuration, totalDuration, `WebCodecs 逐帧超清 (${dims.width}×${dims.height} · ${dims.fps}fps)`);
+  return {
+    filename,
+    ext: 'mp4',
+    sizeMb: Number((blob.size / 1024 / 1024).toFixed(2)),
+    engine: 'WebCodecs H.264 逐帧超清',
+    resolution: `${dims.width}×${dims.height}`,
+    fps: dims.fps,
+    codec: cfg.codec,
+  };
+}
+
+async function encodeWithMediaRecorder(project, themes, dims, totalDuration, onProgress) {
+  if (typeof MediaRecorder === 'undefined') {
+    throw new Error('当前浏览器不支持 WebCodecs 或 MediaRecorder，请改用新版 Chrome / Edge 或使用「导出全部页 PNG」');
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = dims.width;
+  canvas.height = dims.height;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.setTransform(dims.scale, 0, 0, dims.scale, 0, 0);
   drawProjectFrame(ctx, project, themes, 0);
-  const stream = canvas.captureStream(30);
+
+  const stream = canvas.captureStream(dims.fps);
   const picked = pickSupportedVideoMime();
-  const recorder = new MediaRecorder(stream, { mimeType: picked.mime, videoBitsPerSecond: 8_000_000 });
+  const targetBps = Math.min(35_000_000, dims.bitrate);
+  const recorder = new MediaRecorder(stream, { mimeType: picked.mime, videoBitsPerSecond: targetBps });
   const chunks = [];
   recorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
 
@@ -1254,9 +1397,16 @@ export async function recordProjectVideo(project, themes, onProgress) {
     recorder.onstop = () => {
       const blob = new Blob(chunks, { type: picked.mime });
       const safeTitle = String(project?.meta?.title || 'quick-cards').replace(/[\\/:*?"<>|\s]+/g, '_');
-      const filename = `${safeTitle}_${is34 ? '3x4' : '9x16'}_${Math.round(totalDuration)}s.${picked.ext}`;
+      const filename = `${safeTitle}_${dims.is34 ? '3x4' : '9x16'}_${dims.quality}_${dims.fps}fps_${Math.round(totalDuration)}s.${picked.ext}`;
       triggerDownload(blob, filename);
-      resolve({ filename, ext: picked.ext, sizeMb: Number((blob.size / 1024 / 1024).toFixed(2)) });
+      resolve({
+        filename,
+        ext: picked.ext,
+        sizeMb: Number((blob.size / 1024 / 1024).toFixed(2)),
+        engine: `高码率 MediaRecorder (${Math.round(targetBps / 1_000_000)} Mbps)`,
+        resolution: `${dims.width}×${dims.height}`,
+        fps: dims.fps,
+      });
     };
   });
 
@@ -1267,19 +1417,33 @@ export async function recordProjectVideo(project, themes, onProgress) {
     function step(now) {
       const elapsed = (now - startPerf) / 1000;
       const t = Math.min(totalDuration, elapsed);
+      ctx.setTransform(dims.scale, 0, 0, dims.scale, 0, 0);
       drawProjectFrame(ctx, project, themes, t);
-      if (onProgress) onProgress(Math.min(100, Math.round((t / totalDuration) * 100)), t, totalDuration);
+      if (onProgress) onProgress(Math.min(100, Math.round((t / totalDuration) * 100)), t, totalDuration, `MediaRecorder 实时录制 (${dims.width}×${dims.height})`);
       if (elapsed >= totalDuration) {
-        setTimeout(() => {
-          recorder.stop();
-          resolve();
-        }, 120);
+        setTimeout(() => { recorder.stop(); resolve(); }, 120);
         return;
       }
       requestAnimationFrame(step);
     }
     requestAnimationFrame(step);
   });
-
   return done;
+}
+
+export async function recordProjectVideo(project, themes, onProgress, opts = {}) {
+  if (document.fonts?.ready) await document.fonts.ready;
+  const dims = getExportDims(project, opts);
+  const totalDuration = (project?.pages || []).reduce((a, p) => a + (Number(p.duration) || 3), 0) || 1;
+
+  // 优先走 WebCodecs 逐帧离线 H.264 真 MP4 编码（无掉帧、开头不糊）
+  if (typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined') {
+    try {
+      const res = await encodeWithWebCodecs(project, themes, dims, totalDuration, onProgress);
+      if (res) return res;
+    } catch (err) {
+      console.warn('WebCodecs 编码失败，自动回退高码率 MediaRecorder:', err);
+    }
+  }
+  return encodeWithMediaRecorder(project, themes, dims, totalDuration, onProgress);
 }

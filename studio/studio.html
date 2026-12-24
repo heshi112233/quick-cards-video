@@ -423,6 +423,15 @@
       <button id="btnCopyPrompt">📋 复制接管口令</button>
       <button id="btnSave">保存预设</button>
       <button id="btnPreview">导出预览图</button>
+      <select id="exportQuality" title="导出画质档位" style="width:auto;padding:6px 8px;font-size:12px;font-weight:700;background:#16202A;border-color:#2B6CB0;color:#93C5FD;">
+        <option value="2k" selected>2K 超清</option>
+        <option value="1080p">1080P</option>
+        <option value="4k">4K 极致</option>
+      </select>
+      <select id="exportFps" title="导出帧率" style="width:auto;padding:6px 8px;font-size:12px;font-weight:700;background:#16202A;border-color:#2B6CB0;color:#93C5FD;">
+        <option value="30" selected>30fps</option>
+        <option value="60">60fps</option>
+      </select>
       <button id="btnRender" class="primary">一键渲染 MP4</button>
     </div>
   </header>
@@ -1614,9 +1623,26 @@
       showToast(res.ok ? '已保存为预设' : '保存失败');
     });
 
+    document.getElementById('exportQuality').addEventListener('change', (e) => {
+      if (!CURRENT) return;
+      CURRENT.meta.quality = e.target.value;
+      document.getElementById('jsonEditor').value = JSON.stringify(CURRENT, null, 2);
+      pushProjectToServer();
+    });
+    document.getElementById('exportFps').addEventListener('change', (e) => {
+      if (!CURRENT) return;
+      CURRENT.meta.fps = Number(e.target.value) === 60 ? 60 : 30;
+      document.getElementById('jsonEditor').value = JSON.stringify(CURRENT, null, 2);
+      pushProjectToServer();
+    });
+
     async function startRender(previewOnly) {
       if (!CURRENT) return;
-      statusBox.textContent = previewOnly ? '正在导出预览图...' : `正在渲染 MP4 -> ${DEFAULT_OUTPUT_DIR}`;
+      CURRENT.meta.quality = document.getElementById('exportQuality').value || '2k';
+      CURRENT.meta.fps = Number(document.getElementById('exportFps').value) === 60 ? 60 : 30;
+      statusBox.textContent = previewOnly
+        ? '正在导出超清预览图...'
+        : `正在渲染超清 MP4（${CURRENT.meta.quality.toUpperCase()} · ${CURRENT.meta.fps}fps · CRF14 · BT.709） -> ${DEFAULT_OUTPUT_DIR}`;
       const r = await fetch('/api/render', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

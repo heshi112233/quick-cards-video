@@ -14,6 +14,8 @@ function parseArgs(argv) {
     out: null,
     outputName: null,
     previewOnly: false,
+    quality: null,
+    fps: null,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -21,9 +23,17 @@ function parseArgs(argv) {
     else if (a === '--project' && argv[i + 1]) opts.project = path.resolve(argv[++i]);
     else if (a === '--out' && argv[i + 1]) opts.out = path.resolve(argv[++i]);
     else if (a === '--output-name' && argv[i + 1]) opts.outputName = argv[++i];
+    else if (a === '--quality' && argv[i + 1]) opts.quality = argv[++i];
+    else if (a === '--fps' && argv[i + 1]) opts.fps = Number(argv[++i]);
   }
   return opts;
 }
+
+const QUALITY_SCALES = {
+  '1080p': 1,
+  '2k': 1.5,
+  '4k': 2,
+};
 
 function findFont() {
   const candidates = [
@@ -227,7 +237,11 @@ async function main() {
   const aspect = data.meta?.aspect || '3:4';
   const width = data.meta?.width || 1080;
   const height = data.meta?.height || (aspect === '9:16' ? 1920 : 1440);
-  const fps = data.meta?.fps || 30;
+  const qualityKey = String(opts.quality || data.meta?.quality || '2k').toLowerCase();
+  const scale = QUALITY_SCALES[qualityKey] || 1.5;
+  const outWidth = Math.round((width * scale) / 2) * 2;
+  const outHeight = Math.round((height * scale) / 2) * 2;
+  const fps = (opts.fps === 60 || (!opts.fps && Number(data.meta?.fps) === 60)) ? 60 : 30;
   const totalDuration = data.pages.reduce((acc, p) => acc + (Number(p.duration) || 3), 0);
   const totalFrames = Math.round(totalDuration * fps);
 
@@ -243,7 +257,7 @@ async function main() {
   let cdp = null;
 
   try {
-    console.log(`项目: ${opts.project} | 画幅: ${aspect} (${width}x${height}) | 时长: ${totalDuration.toFixed(1)}s (${totalFrames} 帧)`);
+    console.log(`项目: ${opts.project} | 画幅: ${aspect} | 画质: ${qualityKey.toUpperCase()} (${outWidth}x${outHeight}, ${scale}x) | 帧率: ${fps}fps | 时长: ${totalDuration.toFixed(1)}s (${totalFrames} 帧)`);
     console.log(`浏览器: ${browserPath} | FFmpeg: ${FFMPEG_BIN} | 字体: ${FONT_PATH || '回退系统默认黑体'}`);
 
     const chromeArgs = [
@@ -273,7 +287,7 @@ async function main() {
     await cdp.send('Emulation.setDeviceMetricsOverride', {
       width,
       height,
-      deviceScaleFactor: 1,
+      deviceScaleFactor: scale,
       mobile: false,
     });
 
@@ -336,7 +350,7 @@ async function main() {
 
     const outFile = opts.outputName || data.meta?.outputFile || 'output.mp4';
     const outMp4 = path.join(outDir, outFile);
-    console.log(`开始渲染完整 MP4: ${outMp4}`);
+    console.log(`开始渲染超清 MP4 (${qualityKey.toUpperCase()} ${outWidth}x${outHeight} · ${fps}fps · CRF14 · BT.709): ${outMp4}`);
 
     const ff = spawn(FFMPEG_BIN, [
       '-y',
@@ -344,10 +358,17 @@ async function main() {
       '-vcodec', 'png',
       '-r', String(fps),
       '-i', 'pipe:0',
+      '-vf', `scale=${outWidth}:${outHeight}:out_color_matrix=bt709:flags=lanczos,format=yuv420p`,
       '-c:v', 'libx264',
+      '-profile:v', 'high',
       '-preset', 'medium',
-      '-crf', '16',
-      '-pix_fmt', 'yuv420p',
+      '-crf', '14',
+      '-colorspace', 'bt709',
+      '-color_primaries', 'bt709',
+      '-color_trc', 'bt709',
+      '-color_range', 'tv',
+      '-x264-params', 'colorprim=bt709:transfer=bt709:colormatrix=bt709',
+      '-g', String(fps),
       '-r', String(fps),
       '-movflags', '+faststart',
       outMp4,
