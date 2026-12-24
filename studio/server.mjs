@@ -9,6 +9,7 @@ import { generateProjectFromScript, generateProjectWithLLM } from './parser.mjs'
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PRESETS_DIR = path.join(__dirname, 'presets');
+const TEMPLATES_DIR = path.join(__dirname, 'templates');
 const DEFAULT_OUTPUT_DIR = process.env.QUICK_CARDS_OUT
   || (process.platform === 'win32' && fs.existsSync('E:\\AI 生成')
     ? 'E:\\AI 生成\\quick-cards-output'
@@ -709,6 +710,40 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, stateVersion });
     }
 
+    if (p === '/api/templates' && req.method === 'GET') {
+      fs.mkdirSync(TEMPLATES_DIR, { recursive: true });
+      const files = fs.readdirSync(TEMPLATES_DIR).filter(f => f.endsWith('.json'));
+      const templates = [];
+      for (const f of files) {
+        try {
+          const obj = JSON.parse(fs.readFileSync(path.join(TEMPLATES_DIR, f), 'utf8'));
+          if (obj && obj.id) templates.push(obj);
+        } catch {}
+      }
+      templates.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+      return sendJson(res, 200, { templates });
+    }
+
+    if (p === '/api/templates' && req.method === 'POST') {
+      const body = JSON.parse(await readBody(req));
+      const tpl = body.template || body;
+      if (!tpl || !tpl.id || !tpl.name) return sendJson(res, 400, { error: '无效的模板对象' });
+      const safeId = String(tpl.id).replace(/[^a-zA-Z0-9_-]/g, '_');
+      tpl.id = safeId;
+      fs.mkdirSync(TEMPLATES_DIR, { recursive: true });
+      const target = path.join(TEMPLATES_DIR, `${safeId}.json`);
+      fs.writeFileSync(target, JSON.stringify(tpl, null, 2), 'utf8');
+      return sendJson(res, 200, { ok: true, template: tpl, path: target });
+    }
+
+    if (p.startsWith('/api/templates/') && req.method === 'DELETE') {
+      const rawId = decodeURIComponent(p.slice('/api/templates/'.length));
+      const safeId = String(rawId).replace(/[^a-zA-Z0-9_-]/g, '_');
+      const target = path.join(TEMPLATES_DIR, `${safeId}.json`);
+      if (fs.existsSync(target)) fs.unlinkSync(target);
+      return sendJson(res, 200, { ok: true });
+    }
+
     if (p === '/api/generate' && req.method === 'POST') {
       const body = JSON.parse(await readBody(req));
       const genInput = {
@@ -719,8 +754,9 @@ const server = http.createServer(async (req, res) => {
         themeMode: body.themeMode || 'auto',
         templateMode: body.templateMode || 'cards',
         ctaKeyword: body.ctaKeyword || '',
+        customTemplate: body.customTemplate || null,
       };
-      draft = { ...draft, ...genInput };
+      draft = { ...draft, ...genInput, customTemplate: undefined };
       const result = await generateProjectWithLLM(genInput, body.aiConfig);
       currentProject = result.data;
       stateVersion++;

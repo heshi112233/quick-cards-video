@@ -785,62 +785,92 @@ function generateRankingProject(input = {}) {
   };
 }
 
+function applyCustomTemplateToResult(result, tpl, input = {}) {
+  if (!tpl || !result?.data) return result;
+  const effectiveMode = tpl.baseLayout || input.templateMode;
+  const m = result.data.meta;
+  if (tpl.theme) m.theme = JSON.parse(JSON.stringify(tpl.theme));
+  if (tpl.headerStyle) m.headerStyle = tpl.headerStyle;
+  if (tpl.headerStyles) m.headerStyles = JSON.parse(JSON.stringify(tpl.headerStyles));
+  if (tpl.cardStyle) m.cardStyle = JSON.parse(JSON.stringify(tpl.cardStyle));
+  if (tpl.sampleMeta?.eyebrowBadge && !input.eyebrowBadge) m.eyebrowBadge = tpl.sampleMeta.eyebrowBadge;
+  if (tpl.sampleMeta?.formula && m.headerStyle === 'ranking') m.formula = tpl.sampleMeta.formula;
+  if (tpl.sampleMeta?.footer && !input.footer) m.footer = tpl.sampleMeta.footer;
+  if (effectiveMode === 'ranking-table') {
+    result.data.pages.forEach(pg => {
+      if (tpl.sampleMeta?.eyebrowBadge && !input.eyebrowBadge) pg.eyebrow = tpl.sampleMeta.eyebrowBadge;
+      if (Array.isArray(tpl.columns) && tpl.columns.length === 4) pg.columns = [...tpl.columns];
+      if (tpl.tableStyle) pg.tableStyle = JSON.parse(JSON.stringify(tpl.tableStyle));
+    });
+  }
+  result.themeName = `复刻模板 · ${tpl.name || '自定义'}`;
+  return result;
+}
+
 export function generateProjectFromScript(input = {}) {
   const script = String(input.script || '').trim();
   if (!script) {
     throw new Error('文案内容不能为空');
   }
-  if (input.templateMode === 'ranking-table') {
-    return generateRankingProject(input);
+  const tpl = input.customTemplate && typeof input.customTemplate === 'object' ? input.customTemplate : null;
+  const effectiveMode = tpl?.baseLayout || input.templateMode;
+  let result;
+
+  if (effectiveMode === 'ranking-table') {
+    result = generateRankingProject(input);
+  } else {
+    const aspect = input.aspect === '9:16' ? '9:16' : '3:4';
+    const width = 1080;
+    const height = aspect === '9:16' ? 1920 : 1440;
+    const targetDuration = Math.max(8, Math.min(120, Number(input.targetDuration) || 18));
+    const title = cleanText(input.title) || extractAutoTitle(script);
+    const ctaKeyword = extractCtaKeyword(script, input.ctaKeyword);
+
+    let themeRule = detectTheme(`${title}\n${script}`);
+    if (input.themeMode && input.themeMode !== 'auto' && THEME_BY_ID[input.themeMode]) {
+      themeRule = THEME_BY_ID[input.themeMode];
+    }
+
+    const rawItems = parseScriptIntoItems(script);
+    if (rawItems.length === 0) {
+      throw new Error('未能从文案中识别出有效条目，请检查换行或编号格式');
+    }
+
+    const pages = buildPages(rawItems, ctaKeyword, title, targetDuration);
+    const safeFile = `${title.replace(/[\\/:*?"<>|\s]+/g, '_')}_${aspect.replace(':', 'x')}_${Math.round(targetDuration)}s.mp4`;
+
+    const data = {
+      meta: {
+        aspect,
+        width,
+        height,
+        fps: 30,
+        theme: themeRule.id,
+        title,
+        legend: `共汇总 ${rawItems.length} 项精选内容 · 快速速查`,
+        legendTeal: themeRule.tealLegend,
+        legendAmber: themeRule.amberLegend,
+        footer: `口径：本视频内容依据所提供脚本自动提炼整理，供信息速查与参考；具体数据、价格及规则请以最新官方发布为准。`,
+        outputFile: safeFile,
+      },
+      pages,
+    };
+
+    const totalDuration = Number(pages.reduce((a, p) => a + p.duration, 0).toFixed(1));
+    result = {
+      engine: 'local',
+      themePreset: themeRule.id,
+      themeName: themeRule.label,
+      cardCount: rawItems.length,
+      pageCount: pages.length,
+      totalDuration,
+      data,
+    };
   }
 
-  const aspect = input.aspect === '9:16' ? '9:16' : '3:4';
-  const width = 1080;
-  const height = aspect === '9:16' ? 1920 : 1440;
-  const targetDuration = Math.max(8, Math.min(120, Number(input.targetDuration) || 18));
-  const title = cleanText(input.title) || extractAutoTitle(script);
-  const ctaKeyword = extractCtaKeyword(script, input.ctaKeyword);
-
-  let themeRule = detectTheme(`${title}\n${script}`);
-  if (input.themeMode && input.themeMode !== 'auto' && THEME_BY_ID[input.themeMode]) {
-    themeRule = THEME_BY_ID[input.themeMode];
-  }
-
-  const rawItems = parseScriptIntoItems(script);
-  if (rawItems.length === 0) {
-    throw new Error('未能从文案中识别出有效条目，请检查换行或编号格式');
-  }
-
-  const pages = buildPages(rawItems, ctaKeyword, title, targetDuration);
-  const safeFile = `${title.replace(/[\\/:*?"<>|\s]+/g, '_')}_${aspect.replace(':', 'x')}_${Math.round(targetDuration)}s.mp4`;
-
-  const data = {
-    meta: {
-      aspect,
-      width,
-      height,
-      fps: 30,
-      theme: themeRule.id,
-      title,
-      legend: `共汇总 ${rawItems.length} 项精选内容 · 快速速查`,
-      legendTeal: themeRule.tealLegend,
-      legendAmber: themeRule.amberLegend,
-      footer: `口径：本视频内容依据所提供脚本自动提炼整理，供信息速查与参考；具体数据、价格及规则请以最新官方发布为准。`,
-      outputFile: safeFile,
-    },
-    pages,
-  };
-
-  const totalDuration = Number(pages.reduce((a, p) => a + p.duration, 0).toFixed(1));
-  return {
-    engine: 'local',
-    themePreset: themeRule.id,
-    themeName: themeRule.label,
-    cardCount: rawItems.length,
-    pageCount: pages.length,
-    totalDuration,
-    data,
-  };
+  // 套用自定义复刻模板（完整色板、头部样式、表格列宽/表头/字体/行高/对齐、卡片样式）
+  if (tpl) applyCustomTemplateToResult(result, tpl, input);
+  return result;
 }
 
 function normalizeAndValidateLLMData(rawJson, fallbackInput) {
@@ -1010,10 +1040,11 @@ export async function generateProjectWithLLM(input = {}, aiConfig = {}) {
     const cleaned = textOut.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
     const parsed = JSON.parse(cleaned);
     const normalized = normalizeAndValidateLLMData(parsed, input);
-    return {
+    const out = {
       engine: provider === 'gemini' ? 'llm-gemini' : 'llm-openai',
       ...normalized,
     };
+    return input.customTemplate ? applyCustomTemplateToResult(out, input.customTemplate, input) : out;
   } catch (err) {
     const fallback = generateProjectFromScript(input);
     return {

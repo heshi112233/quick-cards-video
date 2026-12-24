@@ -261,6 +261,55 @@
       border-color: #2563EB;
       background: linear-gradient(180deg, #131B2A 0%, #161B22 100%);
     }
+    .panel.cloner {
+      border-color: #9333EA;
+      background: linear-gradient(180deg, #1B1528 0%, #161B22 100%);
+    }
+    .drop-zone {
+      border: 1.5px dashed #6B21A8;
+      background: rgba(88, 28, 135, 0.14);
+      border-radius: 9px;
+      padding: 12px 10px;
+      text-align: center;
+      font-size: 12px;
+      color: #D8B4FE;
+      cursor: pointer;
+      transition: all 0.15s;
+      line-height: 1.5;
+    }
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: #C084FC;
+      background: rgba(147, 51, 234, 0.24);
+      color: #FAF5FF;
+    }
+    .frame-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .frame-thumb {
+      position: relative;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 2px solid #30363D;
+      cursor: pointer;
+      aspect-ratio: 3 / 4;
+      background: #0D1117;
+    }
+    .frame-thumb.selected { border-color: #A855F7; }
+    .frame-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .frame-thumb .ft-tag {
+      position: absolute; bottom: 2px; right: 2px;
+      background: rgba(0,0,0,0.72); color: #FFF;
+      font-size: 10px; padding: 1px 4px; border-radius: 4px;
+    }
+    .tpl-chip-list { display: flex; flex-direction: column; gap: 5px; }
+    .tpl-chip {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      background: #0D1117; border: 1px solid #2A313C; border-radius: 7px; padding: 6px 8px;
+      font-size: 12px;
+    }
+    .tpl-chip .sw { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.25); flex-shrink: 0; }
     .sel-bar {
       background: #0D1117;
       border: 1px solid #2A313C;
@@ -505,6 +554,51 @@
         </details>
       </div>
 
+      <!-- 复刻参考视频/截图为新模板 -->
+      <div class="panel cloner" id="clonePanel">
+        <div class="row" style="justify-content:space-between;">
+          <span class="panel-title">🧬 复刻参考视频为新模板</span>
+          <button type="button" id="btnClearFrames" class="mini-btn" style="display:none;">清空素材</button>
+        </div>
+        <div class="drop-zone" id="cloneDropZone">
+          点击或拖入 <b>MP4 / MOV 视频</b> 或 <b>参考截图</b><br />
+          <span style="font-size:11px;color:#C4B5FD;">支持直接在页面按 Ctrl+V 粘贴截图（自动抽帧 &amp; 识色）</span>
+          <input type="file" id="cloneFileInput" accept="video/*,image/*" multiple style="display:none;" />
+        </div>
+        <div class="row" style="gap:5px;">
+          <input type="text" id="cloneLinkInput" placeholder="或粘贴抖音/小红书视频链接..." style="flex:1;" />
+          <button type="button" id="btnCloneLinkPrompt" class="mini-btn accent">复制AI复刻口令</button>
+        </div>
+        <div id="cloneFrameMeta" class="panel-sub" style="display:none;"></div>
+        <div class="frame-grid" id="cloneFrameGrid" style="display:none;"></div>
+        <div class="grid2">
+          <label class="mini">目标骨架
+            <select id="cloneBaseLayout">
+              <option value="ranking-table">📊 排行表格骨架</option>
+              <option value="cards">🗂️ 双栏卡片骨架</option>
+            </select>
+          </label>
+          <label class="mini">模板名称
+            <input type="text" id="cloneTplName" placeholder="如：财经深蓝榜" />
+          </label>
+        </div>
+        <div class="row">
+          <button type="button" id="btnRunClone" class="primary" style="flex:1.15;background:#7E22CE;border-color:#9333EA;">🧬 一键复刻为新模板</button>
+          <button type="button" id="btnSaveCurrentAsTpl" style="flex:1;">💾 保存当前样式为模板</button>
+        </div>
+        <details id="myTplDetails">
+          <summary style="display:flex;justify-content:space-between;align-items:center;">
+            <span>📚 我的复刻模板库（<span id="myTplCount">0</span>）</span>
+          </summary>
+          <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
+            <div class="tpl-chip-list" id="myTplList"></div>
+            <div class="row" style="justify-content:flex-end;gap:5px;">
+              <label class="mini-btn" style="background:#21262D;border:1px solid #30363D;border-radius:6px;padding:3px 8px;cursor:pointer;">导入 JSON<input type="file" id="importTplInput" accept="application/json,.json" style="display:none;" /></label>
+            </div>
+          </div>
+        </details>
+      </div>
+
       <!-- 元素与表格精修面板 -->
       <div class="panel inspector" id="inspectorPanel">
         <div class="row" style="justify-content:space-between;">
@@ -614,7 +708,16 @@
     </div>
   </div>
 
-  <script>
+  <script type="module">
+    import {
+      extractVideoFrames,
+      imageFileToFrame,
+      analyzeFramesLocally,
+      analyzeFramesWithVisionAI,
+      extractTemplateFromProject,
+      buildLinkTakeoverPrompt,
+    } from './cloner.mjs';
+
     let THEMES = {};
     let CURRENT = null;
     let CURRENT_NAME = 'zhongwai-16-3x4';
@@ -1240,14 +1343,170 @@
       }, 300);
     }
 
+    // 复刻模块状态（本地工作台自动持久化到 studio/templates/）
+    let CLONE_FRAMES = [];
+    let CUSTOM_TEMPLATES = [];
+
+    async function loadCustomTemplatesFromServer() {
+      try {
+        const r = await fetch('/api/templates');
+        if (r.ok) {
+          const data = await r.json();
+          CUSTOM_TEMPLATES = Array.isArray(data.templates) ? data.templates : [];
+        }
+      } catch { CUSTOM_TEMPLATES = []; }
+      renderMyTemplateList();
+    }
+
+    function findCustomTemplate(id) {
+      return CUSTOM_TEMPLATES.find(t => t.id === id) || null;
+    }
+
+    function refreshTemplateDropdown() {
+      const sel = document.getElementById('draftTemplateMode');
+      const prevVal = sel.value;
+      let html = `
+        <option value="cards">🗂️ 极简学术卡片（双栏）</option>
+        <option value="ranking-table">📊 冰蓝降分排行表（新模板）</option>
+      `;
+      if (CUSTOM_TEMPLATES.length > 0) {
+        html += `<optgroup label="🧬 我的复刻模板">`;
+        CUSTOM_TEMPLATES.forEach(t => {
+          html += `<option value="tpl:${escAttr(t.id)}">🧬 ${escAttr(t.name)}（${t.baseLayout === 'ranking-table' ? '表格' : '卡片'}）</option>`;
+        });
+        html += `</optgroup>`;
+      }
+      sel.innerHTML = html;
+      if ([...sel.options].some(o => o.value === prevVal)) sel.value = prevVal;
+    }
+
+    function renderMyTemplateList() {
+      document.getElementById('myTplCount').textContent = String(CUSTOM_TEMPLATES.length);
+      const listEl = document.getElementById('myTplList');
+      if (!CUSTOM_TEMPLATES.length) {
+        listEl.innerHTML = '<div class="panel-sub">暂无已保存的复刻模板。拖入视频/截图复刻后点击「保存当前样式为模板」即可沉淀。</div>';
+        refreshTemplateDropdown();
+        return;
+      }
+      listEl.innerHTML = CUSTOM_TEMPLATES.map(t => {
+        const pCol = t.theme?.overrides?.primary || '#0D8A82';
+        const aCol = t.theme?.overrides?.accent || '#EF4444';
+        return `<div class="tpl-chip" data-tid="${escAttr(t.id)}">
+          <div class="row" style="gap:5px;min-width:0;flex:1;">
+            <span class="sw" style="background:${escAttr(pCol)}"></span>
+            <span class="sw" style="background:${escAttr(aCol)}"></span>
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;">${escAttr(t.name)}</span>
+          </div>
+          <div class="row" style="gap:3px;flex-shrink:0;">
+            <button type="button" class="mini-btn btn-tpl-use" data-tid="${escAttr(t.id)}">套用</button>
+            <button type="button" class="mini-btn btn-tpl-exp" data-tid="${escAttr(t.id)}">导出</button>
+            <button type="button" class="mini-btn btn-tpl-del" data-tid="${escAttr(t.id)}">✕</button>
+          </div>
+        </div>`;
+      }).join('');
+      listEl.querySelectorAll('.btn-tpl-use').forEach(b => b.onclick = () => {
+        const t = findCustomTemplate(b.dataset.tid);
+        if (!t) return;
+        document.getElementById('draftTemplateMode').value = `tpl:${t.id}`;
+        if (t.sampleProject) {
+          CURRENT = JSON.parse(JSON.stringify(t.sampleProject));
+          refreshControls();
+          syncFrame(Math.min(1.8, getTotalDuration() - 0.3));
+          pushProjectToServer();
+        }
+        showToast(`✓ 已选中复刻模板「${t.name}」，粘贴新文案点一键生成即可！`);
+      });
+      listEl.querySelectorAll('.btn-tpl-exp').forEach(b => b.onclick = () => {
+        const t = findCustomTemplate(b.dataset.tid);
+        if (!t) return;
+        const blob = new Blob([JSON.stringify(t, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `template_${t.name.replace(/[\\/:*?"<>|\s]+/g, '_')}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+      listEl.querySelectorAll('.btn-tpl-del').forEach(b => b.onclick = async () => {
+        const tid = b.dataset.tid;
+        await fetch(`/api/templates/${encodeURIComponent(tid)}`, { method: 'DELETE' }).catch(() => {});
+        CUSTOM_TEMPLATES = CUSTOM_TEMPLATES.filter(x => x.id !== tid);
+        renderMyTemplateList();
+        showToast('已删除该复刻模板');
+      });
+      refreshTemplateDropdown();
+    }
+
+    function renderCloneFrames() {
+      const grid = document.getElementById('cloneFrameGrid');
+      const metaEl = document.getElementById('cloneFrameMeta');
+      const clrBtn = document.getElementById('btnClearFrames');
+      if (!CLONE_FRAMES.length) {
+        grid.style.display = 'none';
+        metaEl.style.display = 'none';
+        clrBtn.style.display = 'none';
+        return;
+      }
+      grid.style.display = 'grid';
+      metaEl.style.display = 'block';
+      clrBtn.style.display = 'inline-block';
+      const selCnt = CLONE_FRAMES.filter(f => f.selected !== false).length;
+      metaEl.textContent = `已加载 ${CLONE_FRAMES.length} 帧（已选 ${selCnt} 帧 · 建议画幅 ${CLONE_FRAMES[0].aspect || '3:4'}）`;
+      grid.innerHTML = CLONE_FRAMES.map((f, idx) => `
+        <div class="frame-thumb ${f.selected !== false ? 'selected' : ''}" data-idx="${idx}" title="点击勾选/取消">
+          <img src="${f.dataUrl}" alt="帧${idx + 1}" />
+          <span class="ft-tag">${f.timeSec != null ? `${f.timeSec}s` : `图${idx + 1}`}</span>
+        </div>
+      `).join('');
+      grid.querySelectorAll('.frame-thumb').forEach(el => {
+        el.onclick = () => {
+          const i = Number(el.dataset.idx);
+          CLONE_FRAMES[i].selected = CLONE_FRAMES[i].selected === false;
+          renderCloneFrames();
+        };
+      });
+    }
+
+    async function handleCloneFiles(fileList) {
+      const files = [...(fileList || [])];
+      if (!files.length) return;
+      const metaEl = document.getElementById('cloneFrameMeta');
+      metaEl.style.display = 'block';
+      metaEl.textContent = '正在解析参考素材...';
+      try {
+        for (const f of files) {
+          if (f.type.startsWith('video/') || /\.(mp4|mov|webm|m4v)$/i.test(f.name)) {
+            const out = await extractVideoFrames(f, 4);
+            CLONE_FRAMES = out.frames.slice(0, 4);
+            document.getElementById('draftAspect').value = out.aspect;
+            showToast(`✓ 已抽取 ${out.frames.length} 张关键帧（${out.width}×${out.height} · ${out.aspect}）`);
+          } else if (f.type.startsWith('image/') || /\.(png|jpe?g|webp)$/i.test(f.name)) {
+            const fr = await imageFileToFrame(f);
+            CLONE_FRAMES.push(fr);
+            if (CLONE_FRAMES.length > 4) CLONE_FRAMES = CLONE_FRAMES.slice(-4);
+            document.getElementById('draftAspect').value = fr.aspect;
+            showToast(`✓ 已添加参考截图（${fr.aspect}）`);
+          }
+        }
+        renderCloneFrames();
+      } catch (err) {
+        metaEl.textContent = `素材读取失败：${err.message}`;
+        showToast(err.message);
+      }
+    }
+
     function getDraftPayload() {
+      const rawMode = document.getElementById('draftTemplateMode').value;
+      const isCustom = rawMode.startsWith('tpl:');
+      const customTpl = isCustom ? findCustomTemplate(rawMode.slice(4)) : null;
       return {
         title: document.getElementById('draftTitle').value.trim(),
         script: document.getElementById('scriptInput').value,
         aspect: document.getElementById('draftAspect').value,
         targetDuration: Number(document.getElementById('draftDuration').value) || 18,
         themeMode: document.getElementById('draftThemeMode').value,
-        templateMode: document.getElementById('draftTemplateMode').value,
+        templateMode: customTpl ? customTpl.baseLayout : rawMode,
+        customTemplate: customTpl,
         ctaKeyword: document.getElementById('draftCta').value.trim(),
       };
     }
@@ -1403,6 +1662,7 @@
       const sel = document.getElementById('presetSelect');
       sel.innerHTML = presets.map(p => `<option value="${p.name}">${p.title} (${p.aspect} · ${p.duration}s)</option>`).join('');
       sel.addEventListener('change', () => loadPreset(sel.value));
+      await loadCustomTemplatesFromServer();
 
       frame.addEventListener('load', () => {
         if (st.currentProject?.pages?.length) {
@@ -1749,6 +2009,114 @@
         document.getElementById('inspectorPanel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       } else {
         updateSelStatusText();
+      }
+    });
+
+    // 复刻模块事件绑定
+    const dropZone = document.getElementById('cloneDropZone');
+    const fileInput = document.getElementById('cloneFileInput');
+    dropZone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => { handleCloneFiles(e.target.files); fileInput.value = ''; });
+    ['dragenter', 'dragover'].forEach(ev => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.add('dragover'); }));
+    ['dragleave', 'drop'].forEach(ev => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.remove('dragover'); }));
+    dropZone.addEventListener('drop', (e) => handleCloneFiles(e.dataTransfer?.files));
+    document.addEventListener('paste', (e) => {
+      const items = [...(e.clipboardData?.items || [])];
+      const imgFiles = items.filter(it => it.type.startsWith('image/')).map(it => it.getAsFile()).filter(Boolean);
+      if (imgFiles.length) {
+        handleCloneFiles(imgFiles);
+        document.getElementById('clonePanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+    document.getElementById('btnClearFrames').addEventListener('click', () => {
+      CLONE_FRAMES = [];
+      renderCloneFrames();
+    });
+    document.getElementById('btnCloneLinkPrompt').addEventListener('click', async () => {
+      const urlText = document.getElementById('cloneLinkInput').value.trim();
+      const prompt = buildLinkTakeoverPrompt(urlText, document.getElementById('cloneTplName').value.trim());
+      try {
+        await navigator.clipboard.writeText(prompt);
+        showToast('✓ 已复制深度复刻口令，直接发给桌面端 AI 即可 1:1 复刻！');
+      } catch {
+        window.prompt('请复制以下复刻口令：', prompt);
+      }
+    });
+    document.getElementById('btnRunClone').addEventListener('click', async () => {
+      if (!CLONE_FRAMES.length) {
+        showToast('请先上传视频、上传截图或按 Ctrl+V 粘贴截图');
+        return;
+      }
+      const btn = document.getElementById('btnRunClone');
+      btn.disabled = true;
+      btn.textContent = '复刻中...';
+      try {
+        const opts = {
+          baseLayout: document.getElementById('cloneBaseLayout').value,
+          aspect: document.getElementById('draftAspect').value,
+          name: document.getElementById('cloneTplName').value.trim(),
+        };
+        const aiCfg = getAiConfig();
+        const res = aiCfg
+          ? await analyzeFramesWithVisionAI(CLONE_FRAMES, aiCfg, opts)
+          : await analyzeFramesLocally(CLONE_FRAMES, opts);
+        CURRENT = JSON.parse(JSON.stringify(res.template.sampleProject));
+        if (!document.getElementById('cloneTplName').value.trim()) {
+          document.getElementById('cloneTplName').value = res.template.name;
+        }
+        refreshControls();
+        syncFrame(Math.min(1.8, getTotalDuration() - 0.3));
+        pushProjectToServer();
+        const modeTxt = res.engine === 'local-color'
+          ? '免 Key 像素聚类取色'
+          : (res.engine === 'local-fallback' ? `本地回退（${res.fallbackReason}）` : `视觉 AI (${res.engine})`);
+        statusBox.textContent = `✓ 复刻完成（${modeTxt}）：主色 ${res.palette.primary} · 强调色 ${res.palette.accent}，可在精修面板微调后保存为模板。`;
+        showToast(`🧬 复刻成功！主色 ${res.palette.primary} / 强调色 ${res.palette.accent}`);
+      } catch (err) {
+        statusBox.textContent = `复刻失败：${err.message}`;
+        showToast(`复刻失败：${err.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🧬 一键复刻为新模板';
+      }
+    });
+    document.getElementById('btnSaveCurrentAsTpl').addEventListener('click', async () => {
+      if (!CURRENT) return;
+      const name = document.getElementById('cloneTplName').value.trim() || `${CURRENT.meta?.title || '我的复刻模板'}`;
+      const tpl = extractTemplateFromProject(CURRENT, name);
+      try {
+        await fetch('/api/templates', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ template: tpl }),
+        });
+      } catch {}
+      CUSTOM_TEMPLATES.unshift(tpl);
+      renderMyTemplateList();
+      document.getElementById('draftTemplateMode').value = `tpl:${tpl.id}`;
+      document.getElementById('myTplDetails').open = true;
+      statusBox.textContent = `✓ 已保存复刻模板「${tpl.name}」到 studio/templates/ 并自动选中！`;
+      showToast(`💾 已保存模板「${tpl.name}」到我的模板库`);
+    });
+    document.getElementById('importTplInput').addEventListener('change', async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      try {
+        const obj = JSON.parse(await f.text());
+        if (!obj || !obj.name) throw new Error('无效的模板 JSON');
+        obj.id = obj.id || `tpl_${Date.now()}`;
+        await fetch('/api/templates', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ template: obj }),
+        }).catch(() => {});
+        CUSTOM_TEMPLATES.unshift(obj);
+        renderMyTemplateList();
+        showToast(`✓ 已导入模板「${obj.name}」`);
+      } catch (err) {
+        showToast(`导入失败：${err.message}`);
+      } finally {
+        e.target.value = '';
       }
     });
 
